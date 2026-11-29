@@ -125,7 +125,8 @@ pub fn tool() -> Tool {
         "limit":{"type":"integer","minimum":1,"maximum":100},
         "mode":{"type":"string","enum":["semantic","lexical","hybrid"]},
         "filters":{"type":"object","additionalProperties":false,"properties":{"page_ids":ids,"root_page_ids":ids,"metadata":metadata,
-            "linked_from":{"type":"string","minLength":36,"maxLength":36,"description":"Page UUID; only pages one link hop from it (either direction) are candidates. Ranking unchanged. Inaccessible page is an error."}}}
+            "linked_from":{"type":"string","minLength":36,"maxLength":36,"description":"Page UUID; only pages one link hop from it (either direction) are candidates. Ranking unchanged. Inaccessible page is an error."}},
+            "description":"Express status/date intent here; query wording is not parsed."}
     }});
     let output = json!({"type":"object","additionalProperties":false,"required":["results"],"properties":{
         "semantic_status":{"type":"string","enum":["unavailable"],"description":"Hybrid search returned lexical results after the embedding model could not process the query."},

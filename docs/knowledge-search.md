@@ -146,6 +146,34 @@ Comparisons normalize actual instants, not string ordering. Notion date-only
 property starts represent midnight UTC. Creation dates and other inferred
 fields are unsupported; filter an existing date property instead.
 
+### Caller composition of status, date and as-of constraints
+
+Retrieval does not parse natural-language intent. Words such as "active",
+"completed", "after March" or "as of 2026-03-02" in `query` are only ranking
+text; they never become predicates. The MCP caller (for example an agent such
+as ChatGPT or Claude) owns that translation and sends it as typed
+`filters.metadata` predicates, keeping the remaining topic in `query`:
+
+| Caller intent | Filter |
+| --- | --- |
+| status or category ("active projects") | `equals` on the status property (`text`/`strings` value as stored), or `contains` for a multi-select/tags property |
+| an event on a date ("completed on 12 Feb") | property `date` range `{from: day 00:00Z, until: next day 00:00Z}` |
+| after / before a date ("reviewed after March") | property `date` range with only `from` or only `until` |
+| as of a date | the status predicate plus a property `date` range with `until` just after that day, when the source records a dated status |
+| recently changed pages | `edited` range on Notion `last_edited_time` |
+
+The caller discovers stable property IDs and stored option values from the
+sources themselves; display names and guessed values are not resolved. A
+predicate on a missing property or mismatched type matches nothing rather
+than falling back to unfiltered search, so a caller that is unsure of the
+schema should first search unfiltered and then narrow. Filters are evaluated
+before candidate limits (see below), so they never trim an already ranked
+list. The server ships no corpus-specific vocabulary or status dictionaries.
+
+The retrieval evaluation (`scripts/retrieval-eval.py`) currently measures the
+unfiltered natural-language path only; its adapter protocol does not yet carry
+per-query filters (issue #857).
+
 The MCP composition root can configure `with_root_page_ids`; source expansion
 uses the same scope. Omitted caller roots use all configured roots, mixed lists
 are intersected, and wholly outside lists return no results without invoking
