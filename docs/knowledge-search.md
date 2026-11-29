@@ -68,7 +68,8 @@ its excerpt and contributes once to the ranking. The citation still resolves
 to the complete canonical chunk through `knowledge_get`.
 
 Configured adapters can additionally return `lexical_matches`: at most 20
-sorted, deduplicated match records. A raw record identifies its matched field;
+sorted, deduplicated match records. A raw record identifies its matched field
+(`page_id`, `chunk_id`, `title`, `text` or `property_text`);
 a `lexical_dictionary_v1` record carries the public dictionary manifest digest,
 title/body field and bounded planner ordinal. It contains no query text,
 generated phrase or local asset path. Fusion retains this evidence when a

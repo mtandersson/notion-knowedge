@@ -127,7 +127,7 @@ pub fn tool() -> Tool {
             "matched_paths":{"type":"array","minItems":1,"maxItems":2,"uniqueItems":true,"items":{"type":"string","enum":["semantic","lexical"]}},
             "lexical_matches":{"type":"array","minItems":1,"maxItems":20,"uniqueItems":true,"items":{"oneOf":[
                 {"type":"object","additionalProperties":false,"required":["kind","field"],"properties":{
-                    "kind":{"const":"raw"},"field":{"type":"string","enum":["page_id","chunk_id","title","text"]}
+                    "kind":{"const":"raw"},"field":{"type":"string","enum":["page_id","chunk_id","title","text","property_text"]}
                 }},
                 {"type":"object","additionalProperties":false,"required":["kind","manifest_digest","field","planner_ordinal"],"properties":{
                     "kind":{"const":"lexical_dictionary_v1"},"manifest_digest":{"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9a-f]{64}$"},
