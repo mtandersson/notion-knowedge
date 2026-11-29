@@ -83,7 +83,10 @@ Native nonnegative BM25 maps to `band + score/(1+score)`, retaining
 ID/title/property/body bands 4/2/1.5/1. Merging keeps the maximum score and
 original canonical source; matching several translations never adds scores.
 
-Ordering is raw-first (#853). Every candidate with any raw (user-word)
+Selection is unchanged: the top `limit` candidates are chosen by score (ties:
+raw evidence, fewer generated ordinals, earliest ordinal, IDs), so derived
+evidence can still add candidates when weak raw hits could fill the limit.
+Only the survivors are then ordered raw-first (#853). Every candidate with any raw (user-word)
 evidence ranks before every derived-only candidate, regardless of band: a
 derived-only title hit never outranks a raw body or property hit. Inside each
 tier the merged score orders. Equal raw-tier scores fall through to stable page
