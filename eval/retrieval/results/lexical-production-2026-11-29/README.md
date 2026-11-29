@@ -57,7 +57,7 @@ the exact-identifier corpus have no misses in either mode. Counts below are
 
 - **Expansion OFF:** current main reproduces the vector and FTS summary of
   [the 2026-10-18 baseline](../production-qwen-2026-10-18-personal-ranking.json)
-  exactly. Hybrid nDCG@5 is 0.7628 there against 0.7605.
+  exactly. Hybrid nDCG@5 is 0.7628 now against 0.7605 there.
 - **Expansion ON:** FTS recall rises from 0.736 to 0.806, mostly by turning
   absent semantic and date_status sources into candidates. Hybrid MRR drops
   from 0.793 to 0.740 and nDCG@5 from 0.763 to 0.746. This is the #602
