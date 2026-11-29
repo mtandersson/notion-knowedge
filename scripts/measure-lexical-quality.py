@@ -77,6 +77,36 @@ def policies(dataset, report):
     }
 
 
+def availability_split(dataset, report, candidates=None):
+    """Classify each judged source missing from top 5 as ordered too low or absent.
+
+    A missing source is `ordered_low` when it appears later in the same ranked
+    list (or, for FTS, in the top-100 candidate diagnostic); otherwise it is
+    `absent` within the inspected depth. Offline accounting only: nothing here
+    reaches runtime ranking.
+    """
+    by_id = {q["id"]: q for q in dataset["queries"]}
+    deeper = {}
+    if candidates is not None:
+        deeper = {row["query_id"]: row["ranked_source_ids"]
+                  for row in candidates["results"] if row["mode"] == "fts"}
+    split = {}
+    for row in report["results"]:
+        mode, query = row["mode"], by_id[row["query_id"]]
+        ranked = row["ranked_source_ids"]
+        inspected = deeper.get(row["query_id"], ranked) if mode == "fts" and deeper else ranked
+        for judged in query["relevant"]:
+            if judged["source_id"] in ranked[:5]:
+                continue
+            kind = "ordered_low" if judged["source_id"] in inspected else "absent"
+            bucket = split.setdefault(mode, {}).setdefault(row["category"], {"ordered_low": 0, "absent": 0, "missing": []})
+            bucket[kind] += 1
+            bucket["missing"].append({"query_id": row["query_id"], "source_id": judged["source_id"],
+                                      "grade": judged["grade"], "kind": kind})
+    return {"inspected_depth": {"vector": 10, "hybrid": 10, "fts": 100 if deeper else 10},
+            "split": split}
+
+
 def preserve_adapter(state, destination):
     destination.mkdir()
     for pattern in ("manifest.json", "snapshot.json", "input-*.json", "adapter-*.json"):
@@ -84,20 +114,24 @@ def preserve_adapter(state, destination):
             shutil.copyfile(path, destination / path.name)
 
 
-def measure(binary, assets, bundle_info, output):
-    if os.environ.get("NK_LEXICAL_EXPANSION") != "true":
-        raise ValueError("explicit lexical enablement required")
-    bundle = Path(os.environ["NK_LEXICAL_ASSET_BUNDLE"])
-    if digest(bundle) != os.environ["NK_LEXICAL_ASSET_SHA256"]:
-        raise ValueError("configured lexical digest differs")
+def measure(binary, assets, bundle_info, output, expansion=True):
+    if expansion:
+        if os.environ.get("NK_LEXICAL_EXPANSION") != "true":
+            raise ValueError("explicit lexical enablement required")
+        bundle = Path(os.environ["NK_LEXICAL_ASSET_BUNDLE"])
+        if digest(bundle) != os.environ["NK_LEXICAL_ASSET_SHA256"]:
+            raise ValueError("configured lexical digest differs")
+    elif any(os.environ.get(name) for name in ("NK_LEXICAL_EXPANSION", "NK_LEXICAL_ASSET_BUNDLE", "NK_LEXICAL_ASSET_SHA256")):
+        raise ValueError("expansion-off measurement must not inherit lexical settings")
     output.mkdir(parents=True, exist_ok=False)
     write(output / "run-state.json", {"complete": False})
     provenance = {
         "source_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "compiler": subprocess.check_output(["rustc", "--version", "--verbose"], text=True).strip(),
         "build_profile": "release", "graph": "OFF", "quality_top_k": 10,
+        "lexical_expansion": "ON" if expansion else "OFF",
         "binary_sha256": digest(binary), "lock_sha256": digest(ROOT / "Cargo.lock"),
-        "bundle": json.loads(bundle_info.read_text(encoding="utf-8")),
+        "bundle": json.loads(bundle_info.read_text(encoding="utf-8")) if expansion else None,
         "model_assets": [{"file": name, "sha256": digest(assets / name)} for name in ("config.json", "tokenizer.json", "model.safetensors")],
         "datasets": {}, "repeats": {},
     }
@@ -138,12 +172,14 @@ def measure(binary, assets, bundle_info, output):
         diagnostic = coverage.analyze(dataset, candidates)
         diagnostic["execution_scope"] = "Complete tiny-corpus candidate list for the bounded installed plan; not complete linguistic coverage."
         write(output / f"{corpus}-coverage.json", diagnostic)
+        write(output / f"{corpus}-availability.json", availability_split(dataset, reports[0], candidates))
         baseline = ROOT / "eval/retrieval/results" / f"lexical-coverage-2026-10-20-{corpus}-analysis.json"
         shutil.copyfile(baseline, output / f"{corpus}-baseline-coverage.json")
         write(output / f"{corpus}-coverage-comparison.json", {
             "baseline_sha256": digest(baseline),
             "baseline": json.loads(baseline.read_text(encoding="utf-8"))["overall"],
-            "enabled": diagnostic["overall"],
+            "measured": diagnostic["overall"],
+            "lexical_expansion": "ON" if expansion else "OFF",
             "interpretation": "Candidate availability diagnostic, not relevance or policy acceptance.",
         })
     write(output / "quality-policies.json", verdicts)
@@ -154,10 +190,16 @@ def measure(binary, assets, bundle_info, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("binary", "assets", "bundle-info", "output"):
+    for name in ("binary", "assets", "output"):
         parser.add_argument(f"--{name}", required=True, type=Path)
+    parser.add_argument("--bundle-info", type=Path)
+    parser.add_argument("--expansion", choices=("on", "off"), default="on")
     args = parser.parse_args()
-    measure(args.binary.resolve(), args.assets.resolve(), args.bundle_info.resolve(), args.output.resolve())
+    expansion = args.expansion == "on"
+    if expansion and args.bundle_info is None:
+        parser.error("--bundle-info is required with --expansion on")
+    measure(args.binary.resolve(), args.assets.resolve(),
+            args.bundle_info.resolve() if expansion else None, args.output.resolve(), expansion)
 
 
 if __name__ == "__main__":

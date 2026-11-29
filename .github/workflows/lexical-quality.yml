@@ -56,7 +56,9 @@ jobs:
         run: |
           export NK_LEXICAL_ASSET_SHA256
           NK_LEXICAL_ASSET_SHA256=$(python3 -c 'import json,os; print(json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"lexical-quality-assets/bundle-info.json")))["sha256"])')
-          nix develop .#spike --command python3 scripts/measure-lexical-quality.py --binary target/release/examples/production-eval --assets "$RUNNER_TEMP/lexical-quality-assets/qwen" --bundle-info "$RUNNER_TEMP/lexical-quality-assets/bundle-info.json" --output dist/lexical-quality
+          nix develop .#spike --command python3 scripts/measure-lexical-quality.py --binary target/release/examples/production-eval --assets "$RUNNER_TEMP/lexical-quality-assets/qwen" --bundle-info "$RUNNER_TEMP/lexical-quality-assets/bundle-info.json" --output dist/lexical-quality/expansion-on
+      - name: Measure both corpora with expansion OFF on the same build
+        run: nix develop .#spike --command python3 scripts/measure-lexical-quality.py --expansion off --binary target/release/examples/production-eval --assets "$RUNNER_TEMP/lexical-quality-assets/qwen" --output dist/lexical-quality/expansion-off
       - name: Retain complete evidence, including failed attempts
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
