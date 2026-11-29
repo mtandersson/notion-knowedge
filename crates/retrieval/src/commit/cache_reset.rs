@@ -203,6 +203,34 @@ mod tests {
         release.join().unwrap();
     }
 
+    #[cfg(feature = "local-lancedb")]
+    #[tokio::test]
+    async fn a_search_does_not_wait_out_a_conflict_that_only_a_rebuild_clears() {
+        let root = tempfile::tempdir().unwrap();
+        let index = root.path().join("index");
+        let state = root.path().join("state.sqlite");
+        fs::create_dir(&index).unwrap();
+        let scope = ReconciliationScope::new(vec!["root".into()], vec![], "policy", "v1").unwrap();
+        let binding = CommitBinding::new("chunks", "workspace", &scope, "generation", 1).unwrap();
+        let coordinator = IndexCommitCoordinator::initialize(&index, &state, binding).unwrap();
+        rusqlite::Connection::open(&state)
+            .unwrap()
+            .execute(
+                "INSERT OR REPLACE INTO index_versions VALUES('cache-rebuild','pending',0)",
+                [],
+            )
+            .unwrap();
+
+        let started = std::time::Instant::now();
+        assert!(matches!(
+            coordinator
+                .search_guard_waiting_for(std::time::Duration::from_secs(5))
+                .await,
+            Err(CommitError::Conflict)
+        ));
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    }
+
     #[test]
     fn legacy_handoff_blocks_existing_and_reopened_readers_until_reset() {
         let root = tempfile::tempdir().unwrap();

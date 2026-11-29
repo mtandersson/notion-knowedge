@@ -655,6 +655,8 @@ impl IndexCommitCoordinator {
     /// Request-path variant of [`Self::search_guard`]: a commit in progress
     /// holds the fence only briefly, so wait for it with an async backoff
     /// instead of failing the search. Any other failure is returned at once.
+    /// Never call it while holding another fence guard: a receipt the writer
+    /// cannot settle under that guard would only burn the budget.
     #[cfg(feature = "local-lancedb")]
     pub(crate) async fn search_guard_waiting(&self) -> Result<File, CommitError> {
         self.search_guard_waiting_for(SEARCH_FENCE_WAIT).await
@@ -668,13 +670,38 @@ impl IndexCommitCoordinator {
         let mut delay = std::time::Duration::from_millis(10);
         loop {
             match self.search_guard() {
-                Err(CommitError::Conflict) if tokio::time::Instant::now() + delay < deadline => {
+                Err(CommitError::Conflict)
+                    if tokio::time::Instant::now() + delay < deadline
+                        && !self.durable_conflict()? =>
+                {
                     tokio::time::sleep(delay).await;
                     delay = (delay * 2).min(std::time::Duration::from_millis(200));
                 }
                 result => return result,
             }
         }
+    }
+    /// A pending cache rebuild or a failed receipt keeps the fence closed
+    /// until later work settles it, so waiting cannot help a search.
+    #[cfg(feature = "local-lancedb")]
+    fn durable_conflict(&self) -> Result<bool, CommitError> {
+        if self
+            .state
+            .cache_rebuild_pending()
+            .map_err(|_| CommitError::Unavailable)?
+        {
+            return Ok(true);
+        }
+        let db = self
+            .state
+            .lock_connection()
+            .map_err(|_| CommitError::Unavailable)?;
+        db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM index_commit_receipts WHERE generation=?1 AND status=2)",
+            [&self.binding.generation],
+            |row| row.get(0),
+        )
+        .map_err(sql)
     }
     /// Internal readiness inspection may run while authoritative rebuild is
     /// pending. It cannot authorize serving content to a request.
