@@ -1,0 +1,596 @@
+{
+  "candidate_coverage": {
+    "adapter": "notion_knowledge_retrieval::lexical_runtime::LexicalSearchRuntime",
+    "admission": 1,
+    "candidate_bytes": 100663296,
+    "candidate_rows": 8000,
+    "compiler": "rustc 1.98.1 (48a229cea 2026-09-01);binary: rustc;commit-hash: 48a229ceaefd4985c50990b14116b6d856af0985;commit-date: 2026-09-01;host: x86_64-unknown-linux-gnu;release: 1.98.1;LLVM version: 22.1.8;",
+    "coverage": "bounded native candidates; not an exhaustive corpus scan",
+    "deadline_seconds": 60,
+    "plan": {
+      "asset_sha256": "1c41c97dec19ee39840741764f7d568507725a33a41aa3f9784f3feaffc2ad64",
+      "embedding_text_contract": "canonical-indexed-chunk-v1;embedding-input=chunk.text;unchanged-vector-space",
+      "executor_sha256": "11c19fdf8fca4d183ea88628612a644e77130fa121dc5e5ca6ffe934d7ecd411",
+      "importer_sha256": "a388844004acec8714a7e3c2ea9db388fefbf8c61d022f10f710346240964576",
+      "lock_sha256": "0ff4ebc0847c01ad6447e3beb23d812d065c49dcbcb717472812d8330332fa76"
+    },
+    "plan_sha256": "61d0823733addc7c0013adb0e95439abc4c9bf3287ba0a81fc1bd858b3389391",
+    "source_revision": "216eb7a4f26079be9f70bbe332463831b434bfd6"
+  },
+  "dataset_id": "exact-identifiers-fictional-v1",
+  "index_signature": "b4e378cbd33bbae4e0651ea0f036e5be4ecf907e879fb7db5dd7e0de14ec9bfd",
+  "input_sha256": "4a2255e6cf41d62cc51b44f8317a0ca771ffcf20ab785da6642cae21e22f0545",
+  "lexical_identity": {
+    "device": 64512,
+    "embedding": {
+      "dimension": 1024,
+      "model_id": "Qwen/Qwen3-Embedding-0.6B",
+      "model_version": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3:fastembed7.1.0:candle0.11.1:tokenizers0.23.2:last-token:left-padding:l2:exact-text:untruncated-v1",
+      "provider_id": "local-fastembed-candle-cpu-f32",
+      "schema_version": "1"
+    },
+    "epoch": 1,
+    "generation": "1",
+    "inode": 4828614,
+    "plan": {
+      "asset_sha256": "1c41c97dec19ee39840741764f7d568507725a33a41aa3f9784f3feaffc2ad64",
+      "embedding_text_contract": "canonical-indexed-chunk-v1;embedding-input=chunk.text;unchanged-vector-space",
+      "executor_sha256": "11c19fdf8fca4d183ea88628612a644e77130fa121dc5e5ca6ffe934d7ecd411",
+      "importer_sha256": "a388844004acec8714a7e3c2ea9db388fefbf8c61d022f10f710346240964576",
+      "lock_sha256": "0ff4ebc0847c01ad6447e3beb23d812d065c49dcbcb717472812d8330332fa76"
+    },
+    "roots": [
+      "22222222-2222-2222-2222-222222222222"
+    ],
+    "scope": "9c02b55e2b8dd421e96d35f6bf25b8c55d437b0498943ae5730182e30a684061",
+    "storage": {
+      "backend": "lancedb=0.39.0;lance=12.0.0",
+      "canonical_schema": "1",
+      "fields": [
+        [
+          "chunks_fts_text_v1",
+          "text"
+        ],
+        [
+          "chunks_fts_title_v1",
+          "title"
+        ],
+        [
+          "chunks_fts_property_text_v1",
+          "property_text"
+        ],
+        [
+          "chunks_fts_page_id_v1",
+          "page_id"
+        ],
+        [
+          "chunks_fts_chunk_id_v1",
+          "chunk_id"
+        ]
+      ],
+      "implementation_sha256": "974000d60748c5b0a440cf93464ccc276fadd2db550bb0813446c9d98342a40e",
+      "profile": {
+        "ascii_folding": false,
+        "block_size": 128,
+        "language": "Swedish",
+        "remove_stop_words": true,
+        "stem": true,
+        "with_positions": true
+      },
+      "raw_identifier_profile": "raw;case-sensitive;no-stem;no-stopwords;no-ascii-folding",
+      "schema": "2"
+    },
+    "table": "chunks",
+    "version": 2,
+    "workspace": "44444444-4444-4444-4444-444444444444"
+  },
+  "mode": "vector",
+  "result_limit": 10,
+  "results": [
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.3623417019844055,
+          "source_id": "fixture:chunk:order-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.37691086530685425,
+          "source_id": "fixture:chunk:order-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.45698273181915283,
+          "source_id": "fixture:chunk:issue-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4733511805534363,
+          "source_id": "fixture:chunk:mixed-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.491412878036499,
+          "source_id": "fixture:chunk:issue-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5079101324081421,
+          "source_id": "fixture:chunk:mixed-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6476799249649048,
+          "source_id": "fixture:chunk:name-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6651245355606079,
+          "source_id": "fixture:chunk:name-good:record"
+        }
+      ],
+      "query_id": "order-en",
+      "ranked_source_ids": [
+        "fixture:chunk:order-good:record",
+        "fixture:chunk:order-near:record",
+        "fixture:chunk:issue-good:record",
+        "fixture:chunk:mixed-good:record",
+        "fixture:chunk:issue-near:record",
+        "fixture:chunk:mixed-near:record",
+        "fixture:chunk:name-near:record",
+        "fixture:chunk:name-good:record"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4964473843574524,
+          "source_id": "fixture:chunk:order-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5041517615318298,
+          "source_id": "fixture:chunk:order-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5579774379730225,
+          "source_id": "fixture:chunk:mixed-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.57570481300354,
+          "source_id": "fixture:chunk:issue-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5871002078056335,
+          "source_id": "fixture:chunk:issue-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.588348925113678,
+          "source_id": "fixture:chunk:mixed-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.697402834892273,
+          "source_id": "fixture:chunk:name-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7260472774505615,
+          "source_id": "fixture:chunk:name-good:record"
+        }
+      ],
+      "query_id": "order-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:order-near:record",
+        "fixture:chunk:order-good:record",
+        "fixture:chunk:mixed-good:record",
+        "fixture:chunk:issue-good:record",
+        "fixture:chunk:issue-near:record",
+        "fixture:chunk:mixed-near:record",
+        "fixture:chunk:name-near:record",
+        "fixture:chunk:name-good:record"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.2447916865348816,
+          "source_id": "fixture:chunk:issue-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.26167410612106323,
+          "source_id": "fixture:chunk:issue-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.450933575630188,
+          "source_id": "fixture:chunk:mixed-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.48736220598220825,
+          "source_id": "fixture:chunk:order-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.49216771125793457,
+          "source_id": "fixture:chunk:mixed-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5029219388961792,
+          "source_id": "fixture:chunk:order-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6628042459487915,
+          "source_id": "fixture:chunk:name-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7085702419281006,
+          "source_id": "fixture:chunk:name-good:record"
+        }
+      ],
+      "query_id": "issue-en",
+      "ranked_source_ids": [
+        "fixture:chunk:issue-good:record",
+        "fixture:chunk:issue-near:record",
+        "fixture:chunk:mixed-near:record",
+        "fixture:chunk:order-near:record",
+        "fixture:chunk:mixed-good:record",
+        "fixture:chunk:order-good:record",
+        "fixture:chunk:name-near:record",
+        "fixture:chunk:name-good:record"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.31190812587738037,
+          "source_id": "fixture:chunk:issue-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.38572996854782104,
+          "source_id": "fixture:chunk:issue-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4950329661369324,
+          "source_id": "fixture:chunk:mixed-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.49946296215057373,
+          "source_id": "fixture:chunk:mixed-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5215541124343872,
+          "source_id": "fixture:chunk:order-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5665377974510193,
+          "source_id": "fixture:chunk:order-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6576858758926392,
+          "source_id": "fixture:chunk:name-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6835448741912842,
+          "source_id": "fixture:chunk:name-good:record"
+        }
+      ],
+      "query_id": "issue-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:issue-good:record",
+        "fixture:chunk:issue-near:record",
+        "fixture:chunk:mixed-near:record",
+        "fixture:chunk:mixed-good:record",
+        "fixture:chunk:order-near:record",
+        "fixture:chunk:order-good:record",
+        "fixture:chunk:name-near:record",
+        "fixture:chunk:name-good:record"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.30974048376083374,
+          "source_id": "fixture:chunk:name-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.314772367477417,
+          "source_id": "fixture:chunk:name-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5185893177986145,
+          "source_id": "fixture:chunk:mixed-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5325957536697388,
+          "source_id": "fixture:chunk:mixed-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5488957166671753,
+          "source_id": "fixture:chunk:order-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.560390830039978,
+          "source_id": "fixture:chunk:order-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.625678539276123,
+          "source_id": "fixture:chunk:issue-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6345114707946777,
+          "source_id": "fixture:chunk:issue-near:record"
+        }
+      ],
+      "query_id": "name-en",
+      "ranked_source_ids": [
+        "fixture:chunk:name-near:record",
+        "fixture:chunk:name-good:record",
+        "fixture:chunk:mixed-good:record",
+        "fixture:chunk:mixed-near:record",
+        "fixture:chunk:order-near:record",
+        "fixture:chunk:order-good:record",
+        "fixture:chunk:issue-good:record",
+        "fixture:chunk:issue-near:record"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.3783951997756958,
+          "source_id": "fixture:chunk:name-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4327089786529541,
+          "source_id": "fixture:chunk:name-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7270481586456299,
+          "source_id": "fixture:chunk:mixed-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7364329099655151,
+          "source_id": "fixture:chunk:mixed-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8041818737983704,
+          "source_id": "fixture:chunk:order-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8307803869247437,
+          "source_id": "fixture:chunk:issue-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8321589231491089,
+          "source_id": "fixture:chunk:issue-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8400324583053589,
+          "source_id": "fixture:chunk:order-good:record"
+        }
+      ],
+      "query_id": "name-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:name-good:record",
+        "fixture:chunk:name-near:record",
+        "fixture:chunk:mixed-good:record",
+        "fixture:chunk:mixed-near:record",
+        "fixture:chunk:order-near:record",
+        "fixture:chunk:issue-near:record",
+        "fixture:chunk:issue-good:record",
+        "fixture:chunk:order-good:record"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.1921209692955017,
+          "source_id": "fixture:chunk:mixed-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.31974977254867554,
+          "source_id": "fixture:chunk:mixed-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.48587489128112793,
+          "source_id": "fixture:chunk:order-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5143552422523499,
+          "source_id": "fixture:chunk:order-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5246281027793884,
+          "source_id": "fixture:chunk:issue-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5527147054672241,
+          "source_id": "fixture:chunk:issue-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6132545471191406,
+          "source_id": "fixture:chunk:name-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.614229679107666,
+          "source_id": "fixture:chunk:name-near:record"
+        }
+      ],
+      "query_id": "mixed-en",
+      "ranked_source_ids": [
+        "fixture:chunk:mixed-good:record",
+        "fixture:chunk:mixed-near:record",
+        "fixture:chunk:order-near:record",
+        "fixture:chunk:order-good:record",
+        "fixture:chunk:issue-good:record",
+        "fixture:chunk:issue-near:record",
+        "fixture:chunk:name-good:record",
+        "fixture:chunk:name-near:record"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.2543461322784424,
+          "source_id": "fixture:chunk:mixed-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.40679222345352173,
+          "source_id": "fixture:chunk:mixed-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5604208707809448,
+          "source_id": "fixture:chunk:order-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6093360781669617,
+          "source_id": "fixture:chunk:order-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.611004650592804,
+          "source_id": "fixture:chunk:issue-near:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6269149780273438,
+          "source_id": "fixture:chunk:issue-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6463909149169922,
+          "source_id": "fixture:chunk:name-good:record"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6616406440734863,
+          "source_id": "fixture:chunk:name-near:record"
+        }
+      ],
+      "query_id": "mixed-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:mixed-good:record",
+        "fixture:chunk:mixed-near:record",
+        "fixture:chunk:order-near:record",
+        "fixture:chunk:order-good:record",
+        "fixture:chunk:issue-near:record",
+        "fixture:chunk:issue-good:record",
+        "fixture:chunk:name-good:record",
+        "fixture:chunk:name-near:record"
+      ]
+    }
+  ],
+  "schema_version": 1
+}

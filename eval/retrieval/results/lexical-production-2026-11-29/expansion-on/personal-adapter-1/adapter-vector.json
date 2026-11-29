@@ -1,0 +1,1940 @@
+{
+  "candidate_coverage": {
+    "adapter": "notion_knowledge_retrieval::lexical_runtime::LexicalSearchRuntime",
+    "admission": 1,
+    "candidate_bytes": 100663296,
+    "candidate_rows": 8000,
+    "compiler": "rustc 1.98.1 (48a229cea 2026-09-01);binary: rustc;commit-hash: 48a229ceaefd4985c50990b14116b6d856af0985;commit-date: 2026-09-01;host: x86_64-unknown-linux-gnu;release: 1.98.1;LLVM version: 22.1.8;",
+    "coverage": "bounded native candidates; not an exhaustive corpus scan",
+    "deadline_seconds": 60,
+    "plan": {
+      "asset_sha256": "1c41c97dec19ee39840741764f7d568507725a33a41aa3f9784f3feaffc2ad64",
+      "embedding_text_contract": "canonical-indexed-chunk-v1;embedding-input=chunk.text;unchanged-vector-space",
+      "executor_sha256": "11c19fdf8fca4d183ea88628612a644e77130fa121dc5e5ca6ffe934d7ecd411",
+      "importer_sha256": "a388844004acec8714a7e3c2ea9db388fefbf8c61d022f10f710346240964576",
+      "lock_sha256": "0ff4ebc0847c01ad6447e3beb23d812d065c49dcbcb717472812d8330332fa76"
+    },
+    "plan_sha256": "61d0823733addc7c0013adb0e95439abc4c9bf3287ba0a81fc1bd858b3389391",
+    "source_revision": "216eb7a4f26079be9f70bbe332463831b434bfd6"
+  },
+  "dataset_id": "personal-knowledge-fixtures-v1",
+  "index_signature": "9de826519cd3504a8ba10c95b4328d51fb54a0700f382720a124912df655a651",
+  "input_sha256": "13118ad10a9e3d8553db98d5f2d25f4de34c8b2b0ce8c63728790503b6932755",
+  "lexical_identity": {
+    "device": 64512,
+    "embedding": {
+      "dimension": 1024,
+      "model_id": "Qwen/Qwen3-Embedding-0.6B",
+      "model_version": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3:fastembed7.1.0:candle0.11.1:tokenizers0.23.2:last-token:left-padding:l2:exact-text:untruncated-v1",
+      "provider_id": "local-fastembed-candle-cpu-f32",
+      "schema_version": "1"
+    },
+    "epoch": 1,
+    "generation": "1",
+    "inode": 4828479,
+    "plan": {
+      "asset_sha256": "1c41c97dec19ee39840741764f7d568507725a33a41aa3f9784f3feaffc2ad64",
+      "embedding_text_contract": "canonical-indexed-chunk-v1;embedding-input=chunk.text;unchanged-vector-space",
+      "executor_sha256": "11c19fdf8fca4d183ea88628612a644e77130fa121dc5e5ca6ffe934d7ecd411",
+      "importer_sha256": "a388844004acec8714a7e3c2ea9db388fefbf8c61d022f10f710346240964576",
+      "lock_sha256": "0ff4ebc0847c01ad6447e3beb23d812d065c49dcbcb717472812d8330332fa76"
+    },
+    "roots": [
+      "22222222-2222-2222-2222-222222222222"
+    ],
+    "scope": "9c02b55e2b8dd421e96d35f6bf25b8c55d437b0498943ae5730182e30a684061",
+    "storage": {
+      "backend": "lancedb=0.39.0;lance=12.0.0",
+      "canonical_schema": "1",
+      "fields": [
+        [
+          "chunks_fts_text_v1",
+          "text"
+        ],
+        [
+          "chunks_fts_title_v1",
+          "title"
+        ],
+        [
+          "chunks_fts_property_text_v1",
+          "property_text"
+        ],
+        [
+          "chunks_fts_page_id_v1",
+          "page_id"
+        ],
+        [
+          "chunks_fts_chunk_id_v1",
+          "chunk_id"
+        ]
+      ],
+      "implementation_sha256": "974000d60748c5b0a440cf93464ccc276fadd2db550bb0813446c9d98342a40e",
+      "profile": {
+        "ascii_folding": false,
+        "block_size": 128,
+        "language": "Swedish",
+        "remove_stop_words": true,
+        "stem": true,
+        "with_positions": true
+      },
+      "raw_identifier_profile": "raw;case-sensitive;no-stem;no-stopwords;no-ascii-folding",
+      "schema": "2"
+    },
+    "table": "chunks",
+    "version": 2,
+    "workspace": "44444444-4444-4444-4444-444444444444"
+  },
+  "mode": "vector",
+  "result_limit": 10,
+  "results": [
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.21631985902786255,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.35976624488830566,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5081545114517212,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5323944687843323,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5778729915618896,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6691194176673889,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6700870990753174,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6789860725402832,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7114622592926025,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7378779649734497,
+          "source_id": "fixture:chunk:odling:plan"
+        }
+      ],
+      "query_id": "semantic-energy-en",
+      "ranked_source_ids": [
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:travel:list",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:odling:plan"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.2191917896270752,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.2999299168586731,
+          "source_id": "fixture:chunk:study:routine"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5500115156173706,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.622870683670044,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6598549485206604,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6779332160949707,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6856078505516052,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6994966268539429,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7339941263198853,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7560139894485474,
+          "source_id": "fixture:chunk:odling:watering"
+        }
+      ],
+      "query_id": "semantic-memory-en",
+      "ranked_source_ids": [
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:study:routine",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:travel:list",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:odling:watering"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4819982051849365,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.624511182308197,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6484337449073792,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6643211841583252,
+          "source_id": "fixture:chunk:odling:watering"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6886658668518066,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6977862119674683,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7159950733184814,
+          "source_id": "fixture:chunk:study:routine"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7255727052688599,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.728809118270874,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7329438924789429,
+          "source_id": "fixture:chunk:reading:queue"
+        }
+      ],
+      "query_id": "semantic-watering-en",
+      "ranked_source_ids": [
+        "fixture:chunk:travel:list",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:odling:watering",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:study:routine",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:reading:queue"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.26959097385406494,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.2969766855239868,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.3125009536743164,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.3853849768638611,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.441131055355072,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.651294469833374,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6693716049194336,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6857410669326782,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6882617473602295,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7087934613227844,
+          "source_id": "fixture:chunk:bike-old:service"
+        }
+      ],
+      "query_id": "exact-project-en",
+      "ranked_source_ids": [
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:travel:list",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:bike-old:service"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.36359286308288574,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4272245168685913,
+          "source_id": "fixture:chunk:bike:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.44247889518737793,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4523666501045227,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.49510347843170166,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5302187204360962,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5327733159065247,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5995434522628784,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.668377697467804,
+          "source_id": "fixture:chunk:odling:watering"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6794500350952148,
+          "source_id": "fixture:chunk:odling-review:notes"
+        }
+      ],
+      "query_id": "exact-bike-en",
+      "ranked_source_ids": [
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:bike:service",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:travel:list",
+        "fixture:chunk:odling:watering",
+        "fixture:chunk:odling-review:notes"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.45413947105407715,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5246073007583618,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5271303057670593,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5276138782501221,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5835954546928406,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6027408838272095,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6592157483100891,
+          "source_id": "fixture:chunk:study:routine"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6972503662109375,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7006323337554932,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7162388563156128,
+          "source_id": "fixture:chunk:travel:list"
+        }
+      ],
+      "query_id": "exact-reading-en",
+      "ranked_source_ids": [
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:study:routine",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:travel:list"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.3943699598312378,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.44892311096191406,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4502461552619934,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.49577510356903076,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5491278171539307,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6231682300567627,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6579041481018066,
+          "source_id": "fixture:chunk:bike:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6787399053573608,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6795554757118225,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7084883451461792,
+          "source_id": "fixture:chunk:garden-old:plan"
+        }
+      ],
+      "query_id": "status-active-en",
+      "ranked_source_ids": [
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:bike:service",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:travel:list",
+        "fixture:chunk:garden-old:plan"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5011646747589111,
+          "source_id": "fixture:chunk:bike:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5259599685668945,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.629525363445282,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6310395002365112,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6314603686332703,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6730901002883911,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6979742050170898,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7195919752120972,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7451239824295044,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7482109069824219,
+          "source_id": "fixture:chunk:garden-old:plan"
+        }
+      ],
+      "query_id": "date-bike-en",
+      "ranked_source_ids": [
+        "fixture:chunk:bike:service",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:travel:list",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:garden-old:plan"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.34712374210357666,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.36863136291503906,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5554274916648865,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6106985807418823,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6432983875274658,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6644904017448425,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6708993911743164,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7001686096191406,
+          "source_id": "fixture:chunk:bike:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7333074808120728,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7490159273147583,
+          "source_id": "fixture:chunk:garden-old:plan"
+        }
+      ],
+      "query_id": "date-review-en",
+      "ranked_source_ids": [
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:bike:service",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:garden-old:plan"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.28995227813720703,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.37205445766448975,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4365236163139343,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5019150972366333,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5317543745040894,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6889040470123291,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7285546064376831,
+          "source_id": "fixture:chunk:garden-old:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7307028770446777,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7341138124465942,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7639656662940979,
+          "source_id": "fixture:chunk:travel:list"
+        }
+      ],
+      "query_id": "link-energy-en",
+      "ranked_source_ids": [
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:garden-old:plan",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:travel:list"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.47966134548187256,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5930782556533813,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.620612621307373,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6402928829193115,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6639928817749023,
+          "source_id": "fixture:chunk:garden-old:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6658798456192017,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6700859665870667,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6790235042572021,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6912466883659363,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7097285985946655,
+          "source_id": "fixture:chunk:study:routine"
+        }
+      ],
+      "query_id": "link-garden-en",
+      "ranked_source_ids": [
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:garden-old:plan",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:study:routine"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5412676930427551,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5695640444755554,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6037636995315552,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6633244156837463,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6753807067871094,
+          "source_id": "fixture:chunk:study:routine"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.677422285079956,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7210607528686523,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7389358878135681,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7522040009498596,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.784246563911438,
+          "source_id": "fixture:chunk:odling:watering"
+        }
+      ],
+      "query_id": "link-study-en",
+      "ranked_source_ids": [
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:study:routine",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:travel:list",
+        "fixture:chunk:odling:watering"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.50284743309021,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6109845638275146,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6141347289085388,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6877529621124268,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6986526250839233,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7219098806381226,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.728180468082428,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7398104071617126,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7398819327354431,
+          "source_id": "fixture:chunk:odling:watering"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7471356391906738,
+          "source_id": "fixture:chunk:odling:plan"
+        }
+      ],
+      "query_id": "semantic-energy-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:odling:watering",
+        "fixture:chunk:odling:plan"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4673551321029663,
+          "source_id": "fixture:chunk:study:routine"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5275407433509827,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6739988923072815,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6846836805343628,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7111631035804749,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7319847345352173,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7466393709182739,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7628439664840698,
+          "source_id": "fixture:chunk:odling:watering"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8006746768951416,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8024425506591797,
+          "source_id": "fixture:chunk:travel:list"
+        }
+      ],
+      "query_id": "semantic-memory-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:study:routine",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:odling:watering",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:travel:list"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5053844451904297,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5120651721954346,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6491062641143799,
+          "source_id": "fixture:chunk:garden-old:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6766431331634521,
+          "source_id": "fixture:chunk:study:routine"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6976256370544434,
+          "source_id": "fixture:chunk:odling:watering"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7226214408874512,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7364017963409424,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7481440901756287,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7554693818092346,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7728590965270996,
+          "source_id": "fixture:chunk:reading:queue"
+        }
+      ],
+      "query_id": "semantic-watering-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:garden-old:plan",
+        "fixture:chunk:study:routine",
+        "fixture:chunk:odling:watering",
+        "fixture:chunk:travel:list",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:reading:queue"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.42716866731643677,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.45709896087646484,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5094715356826782,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5416203141212463,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6819506287574768,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7060821056365967,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7454490661621094,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7716888785362244,
+          "source_id": "fixture:chunk:garden-old:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7938739657402039,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.799669623374939,
+          "source_id": "fixture:chunk:travel:list"
+        }
+      ],
+      "query_id": "exact-project-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:garden-old:plan",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:travel:list"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.35355812311172485,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.35704416036605835,
+          "source_id": "fixture:chunk:bike:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6751028895378113,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6789088249206543,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.68551105260849,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6957948207855225,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7146085500717163,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7286030054092407,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.742366373538971,
+          "source_id": "fixture:chunk:travel:list"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7517887949943542,
+          "source_id": "fixture:chunk:odling:watering"
+        }
+      ],
+      "query_id": "exact-bike-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:bike:service",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:travel:list",
+        "fixture:chunk:odling:watering"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5944278240203857,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6490009427070618,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6730095148086548,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6748306155204773,
+          "source_id": "fixture:chunk:study:routine"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6929112672805786,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6949593424797058,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.695795476436615,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.737505316734314,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7464835047721863,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8048123121261597,
+          "source_id": "fixture:chunk:odling:plan"
+        }
+      ],
+      "query_id": "exact-reading-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:study:routine",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:odling:plan"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5663553476333618,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5954020619392395,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6083944439888,
+          "source_id": "fixture:chunk:bike:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6121828556060791,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6349207162857056,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6400786638259888,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.690366268157959,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6987020969390869,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7236685752868652,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.730114221572876,
+          "source_id": "fixture:chunk:garden-old:plan"
+        }
+      ],
+      "query_id": "status-active-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:bike:service",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:garden-old:plan"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.3407498002052307,
+          "source_id": "fixture:chunk:bike:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.45580124855041504,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6908222436904907,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7043160796165466,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7140002250671387,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7150402069091797,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7494378685951233,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.750331699848175,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7713707685470581,
+          "source_id": "fixture:chunk:garden-old:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7879214286804199,
+          "source_id": "fixture:chunk:odling:plan"
+        }
+      ],
+      "query_id": "date-bike-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:bike:service",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:garden-old:plan",
+        "fixture:chunk:odling:plan"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.4974518418312073,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.514603316783905,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5662213563919067,
+          "source_id": "fixture:chunk:bike:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5746045112609863,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6526010036468506,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.69016033411026,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7247049808502197,
+          "source_id": "fixture:chunk:garden-old:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7520802617073059,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7548819780349731,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7590819001197815,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        }
+      ],
+      "query_id": "date-review-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:bike:service",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:garden-old:plan",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:project-lighthouse:decision"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.44422000646591187,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5431340932846069,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6094889640808105,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6716915965080261,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6857304573059082,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7311107516288757,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7375767827033997,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7581048011779785,
+          "source_id": "fixture:chunk:garden-old:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8132436275482178,
+          "source_id": "fixture:chunk:odling:watering"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8226941227912903,
+          "source_id": "fixture:chunk:bike-old:service"
+        }
+      ],
+      "query_id": "link-energy-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:garden-old:plan",
+        "fixture:chunk:odling:watering",
+        "fixture:chunk:bike-old:service"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.44744884967803955,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5460650324821472,
+          "source_id": "fixture:chunk:garden-old:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.5682746767997742,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6680002212524414,
+          "source_id": "fixture:chunk:bike-old:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7302368879318237,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7398791313171387,
+          "source_id": "fixture:chunk:bike:service"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7591841220855713,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.767326295375824,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7685313820838928,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7917417287826538,
+          "source_id": "fixture:chunk:odling:watering"
+        }
+      ],
+      "query_id": "link-garden-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:garden-old:plan",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:bike-old:service",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:bike:service",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:odling:watering"
+      ]
+    },
+    {
+      "baseline_scores": [
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6291526556015015,
+          "source_id": "fixture:chunk:project-lighthouse-old:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6690089702606201,
+          "source_id": "fixture:chunk:reading:queue"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6843321323394775,
+          "source_id": "fixture:chunk:lighthouse-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.6868297457695007,
+          "source_id": "fixture:chunk:study:routine"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7289081811904907,
+          "source_id": "fixture:chunk:energy-decision:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7464747428894043,
+          "source_id": "fixture:chunk:odling-review:notes"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7774587869644165,
+          "source_id": "fixture:chunk:project-lighthouse:decision"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.7801124453544617,
+          "source_id": "fixture:chunk:project-lighthouse:overview"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8293070197105408,
+          "source_id": "fixture:chunk:odling:plan"
+        },
+        {
+          "lexical_matches": [],
+          "matched_paths": [],
+          "score": -0.8372370004653931,
+          "source_id": "fixture:chunk:odling:watering"
+        }
+      ],
+      "query_id": "link-study-sv",
+      "ranked_source_ids": [
+        "fixture:chunk:project-lighthouse-old:overview",
+        "fixture:chunk:reading:queue",
+        "fixture:chunk:lighthouse-review:notes",
+        "fixture:chunk:study:routine",
+        "fixture:chunk:energy-decision:decision",
+        "fixture:chunk:odling-review:notes",
+        "fixture:chunk:project-lighthouse:decision",
+        "fixture:chunk:project-lighthouse:overview",
+        "fixture:chunk:odling:plan",
+        "fixture:chunk:odling:watering"
+      ]
+    }
+  ],
+  "schema_version": 1
+}

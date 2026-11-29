@@ -1,0 +1,219 @@
+{
+  "inspected_depth": {
+    "vector": 10,
+    "hybrid": 10,
+    "fts": 100
+  },
+  "split": {
+    "vector": {
+      "semantic": {
+        "ordered_low": 1,
+        "absent": 0,
+        "missing": [
+          {
+            "query_id": "semantic-watering-en",
+            "source_id": "fixture:chunk:odling-review:notes",
+            "grade": 2,
+            "kind": "ordered_low"
+          }
+        ]
+      },
+      "date_status": {
+        "ordered_low": 4,
+        "absent": 3,
+        "missing": [
+          {
+            "query_id": "status-active-en",
+            "source_id": "fixture:chunk:odling:plan",
+            "grade": 3,
+            "kind": "absent"
+          },
+          {
+            "query_id": "status-active-en",
+            "source_id": "fixture:chunk:odling:watering",
+            "grade": 3,
+            "kind": "absent"
+          },
+          {
+            "query_id": "status-active-en",
+            "source_id": "fixture:chunk:odling-review:notes",
+            "grade": 2,
+            "kind": "ordered_low"
+          },
+          {
+            "query_id": "status-active-sv",
+            "source_id": "fixture:chunk:odling:plan",
+            "grade": 3,
+            "kind": "ordered_low"
+          },
+          {
+            "query_id": "status-active-sv",
+            "source_id": "fixture:chunk:project-lighthouse:decision",
+            "grade": 3,
+            "kind": "ordered_low"
+          },
+          {
+            "query_id": "status-active-sv",
+            "source_id": "fixture:chunk:odling:watering",
+            "grade": 3,
+            "kind": "absent"
+          },
+          {
+            "query_id": "status-active-sv",
+            "source_id": "fixture:chunk:odling-review:notes",
+            "grade": 2,
+            "kind": "ordered_low"
+          }
+        ]
+      }
+    },
+    "fts": {
+      "semantic": {
+        "ordered_low": 0,
+        "absent": 6,
+        "missing": [
+          {
+            "query_id": "semantic-memory-en",
+            "source_id": "fixture:chunk:study:routine",
+            "grade": 3,
+            "kind": "absent"
+          },
+          {
+            "query_id": "semantic-watering-en",
+            "source_id": "fixture:chunk:odling:watering",
+            "grade": 3,
+            "kind": "absent"
+          },
+          {
+            "query_id": "semantic-watering-en",
+            "source_id": "fixture:chunk:odling-review:notes",
+            "grade": 2,
+            "kind": "absent"
+          },
+          {
+            "query_id": "semantic-energy-sv",
+            "source_id": "fixture:chunk:project-lighthouse:overview",
+            "grade": 3,
+            "kind": "absent"
+          },
+          {
+            "query_id": "semantic-memory-sv",
+            "source_id": "fixture:chunk:reading:queue",
+            "grade": 1,
+            "kind": "absent"
+          },
+          {
+            "query_id": "semantic-watering-sv",
+            "source_id": "fixture:chunk:odling-review:notes",
+            "grade": 2,
+            "kind": "absent"
+          }
+        ]
+      },
+      "date_status": {
+        "ordered_low": 2,
+        "absent": 3,
+        "missing": [
+          {
+            "query_id": "status-active-en",
+            "source_id": "fixture:chunk:odling:plan",
+            "grade": 3,
+            "kind": "ordered_low"
+          },
+          {
+            "query_id": "status-active-en",
+            "source_id": "fixture:chunk:odling:watering",
+            "grade": 3,
+            "kind": "ordered_low"
+          },
+          {
+            "query_id": "status-active-sv",
+            "source_id": "fixture:chunk:project-lighthouse:overview",
+            "grade": 3,
+            "kind": "absent"
+          },
+          {
+            "query_id": "status-active-sv",
+            "source_id": "fixture:chunk:project-lighthouse:decision",
+            "grade": 3,
+            "kind": "absent"
+          },
+          {
+            "query_id": "status-active-sv",
+            "source_id": "fixture:chunk:odling:watering",
+            "grade": 3,
+            "kind": "absent"
+          }
+        ]
+      },
+      "cross_link": {
+        "ordered_low": 1,
+        "absent": 1,
+        "missing": [
+          {
+            "query_id": "link-garden-en",
+            "source_id": "fixture:chunk:odling-review:notes",
+            "grade": 3,
+            "kind": "ordered_low"
+          },
+          {
+            "query_id": "link-study-sv",
+            "source_id": "fixture:chunk:reading:queue",
+            "grade": 3,
+            "kind": "absent"
+          }
+        ]
+      }
+    },
+    "hybrid": {
+      "semantic": {
+        "ordered_low": 2,
+        "absent": 0,
+        "missing": [
+          {
+            "query_id": "semantic-watering-en",
+            "source_id": "fixture:chunk:odling:watering",
+            "grade": 3,
+            "kind": "ordered_low"
+          },
+          {
+            "query_id": "semantic-watering-en",
+            "source_id": "fixture:chunk:odling-review:notes",
+            "grade": 2,
+            "kind": "ordered_low"
+          }
+        ]
+      },
+      "date_status": {
+        "ordered_low": 2,
+        "absent": 2,
+        "missing": [
+          {
+            "query_id": "status-active-en",
+            "source_id": "fixture:chunk:odling:plan",
+            "grade": 3,
+            "kind": "ordered_low"
+          },
+          {
+            "query_id": "status-active-en",
+            "source_id": "fixture:chunk:odling:watering",
+            "grade": 3,
+            "kind": "absent"
+          },
+          {
+            "query_id": "status-active-sv",
+            "source_id": "fixture:chunk:project-lighthouse:decision",
+            "grade": 3,
+            "kind": "ordered_low"
+          },
+          {
+            "query_id": "status-active-sv",
+            "source_id": "fixture:chunk:odling:watering",
+            "grade": 3,
+            "kind": "absent"
+          }
+        ]
+      }
+    }
+  }
+}
