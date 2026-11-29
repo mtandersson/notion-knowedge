@@ -226,6 +226,30 @@ async fn lexical_evidence_survives_mcp_with_its_bounded_output_schema() {
 }
 
 #[tokio::test]
+async fn every_raw_field_core_accepts_is_returned_and_declared_by_the_output_schema() {
+    let fields = ["page_id", "chunk_id", "title", "text", "property_text"];
+    let tool = serde_json::to_value(notion_knowledge_mcp::search::tool()).unwrap();
+    let declared = &tool["outputSchema"]["properties"]["results"]["items"]["properties"]["lexical_matches"]
+        ["items"]["oneOf"][0]["properties"]["field"]["enum"];
+    assert_eq!(declared, &json!(fields));
+    for field in fields {
+        let raw = LexicalMatch::Raw {
+            field: field.into(),
+        };
+        let response = exchange_server(
+            KnowledgeServer::with_lexical_search(Arc::new(EvidenceFixture(vec![raw.clone()]))),
+            json!({"query":"synthetic query","limit":1,"mode":"lexical"}),
+        )
+        .await;
+        assert_ne!(response["result"]["isError"], true, "{field}");
+        assert_eq!(
+            response["result"]["structuredContent"]["results"][0]["lexical_matches"],
+            serde_json::to_value([raw]).unwrap()
+        );
+    }
+}
+
+#[tokio::test]
 async fn malformed_oversized_or_semantic_only_evidence_fails_the_whole_mcp_result() {
     for matches in [
         vec![LexicalMatch::Raw {

@@ -86,7 +86,10 @@ impl SearchHit {
         for evidence in &self.lexical_matches {
             let valid = match evidence {
                 LexicalMatch::Raw { field } => {
-                    matches!(field.as_str(), "page_id" | "chunk_id" | "title" | "text")
+                    matches!(
+                        field.as_str(),
+                        "page_id" | "chunk_id" | "title" | "text" | "property_text"
+                    )
                 }
                 LexicalMatch::LexicalDictionaryV1 {
                     manifest_digest,
