@@ -94,7 +94,12 @@ def availability_split(dataset, report, candidates=None):
     for row in report["results"]:
         mode, query = row["mode"], by_id[row["query_id"]]
         ranked = row["ranked_source_ids"]
-        inspected = deeper.get(row["query_id"], ranked) if mode == "fts" and deeper else ranked
+        if mode == "fts" and deeper:
+            if row["query_id"] not in deeper:
+                raise ValueError("candidate diagnostic is missing a measured query")
+            inspected = deeper[row["query_id"]]
+        else:
+            inspected = ranked
         for judged in query["relevant"]:
             if judged["source_id"] in ranked[:5]:
                 continue

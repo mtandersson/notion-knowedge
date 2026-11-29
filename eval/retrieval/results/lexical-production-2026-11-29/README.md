@@ -35,7 +35,13 @@ was changed.
 `<corpus>-availability.json` classifies every judged source that is missing
 from the top 5. `ordered_low` means it is ranked deeper: within the top 10, or,
 for FTS, within the top-100 candidate diagnostic. `absent` means it is not
-found at that depth. Counts below are (ordered_low, absent):
+found at that depth. For vector and hybrid only the top 10 is captured, so
+there `absent` means "not in the top 10", not "absent from candidates". Only
+FTS has a deeper candidate list. The dataset's categories are semantic,
+date_status, cross_link and exact_name. There is no separate bilingual
+category: the language cohorts are in `<corpus>-cohorts.json`. exact_name and
+the exact-identifier corpus have no misses in either mode. Counts below are
+(ordered_low, absent):
 
 | Path | Category | OFF | ON |
 | --- | --- | ---: | ---: |
@@ -49,8 +55,9 @@ found at that depth. Counts below are (ordered_low, absent):
 
 ## Reading
 
-- **Expansion OFF:** current main reproduces the 2026-10-18 vector and FTS
-  baseline exactly. Hybrid nDCG@5 is 0.7628 against 0.7605.
+- **Expansion OFF:** current main reproduces the vector and FTS summary of
+  [the 2026-10-18 baseline](../production-qwen-2026-10-18-personal-ranking.json)
+  exactly. Hybrid nDCG@5 is 0.7628 there against 0.7605.
 - **Expansion ON:** FTS recall rises from 0.736 to 0.806, mostly by turning
   absent semantic and date_status sources into candidates. Hybrid MRR drops
   from 0.793 to 0.740 and nDCG@5 from 0.763 to 0.746. This is the #602
