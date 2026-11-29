@@ -272,6 +272,23 @@ mod tests {
         }
     }
     #[test]
+    fn raw_property_text_evidence_is_accepted_and_unknown_fields_are_refused() {
+        let mut hit = hit("property");
+        hit.lexical_matches = vec![
+            crate::search::LexicalMatch::Raw {
+                field: "property_text".into(),
+            },
+            crate::search::LexicalMatch::Raw {
+                field: "text".into(),
+            },
+        ];
+        assert!(hit.normalize_lexical_matches().is_ok());
+        hit.lexical_matches = vec![crate::search::LexicalMatch::Raw {
+            field: "url".into(),
+        }];
+        assert!(hit.normalize_lexical_matches().is_err());
+    }
+    #[test]
     fn overlapping_rankers_preserve_dictionary_evidence_without_changing_rrf() {
         let baseline = fuse(
             vec![hit("joined")],
