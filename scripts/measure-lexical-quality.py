@@ -158,6 +158,15 @@ def measure(binary, assets, bundle_info, output, expansion=True):
         for mode in ("vector", "fts", "hybrid"):
             name = f"adapter-{mode}.json"
             a, b = [output / f"{corpus}-adapter-{repeat}" / name for repeat in (1, 2)]
+            if a.exists() != b.exists():
+                raise ValueError("adapter evidence present in only one repeat")
+            if not a.exists():
+                # The disabled path writes no native evidence file; its
+                # determinism is the byte-identical ranking report above.
+                if expansion:
+                    raise ValueError("enabled measurement must retain adapter evidence")
+                identities[mode] = None
+                continue
             if a.read_bytes() != b.read_bytes():
                 raise ValueError("complete adapter evidence changed on repeat")
             identities[mode] = digest(a)
