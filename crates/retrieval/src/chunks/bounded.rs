@@ -364,7 +364,34 @@ fn earliest(candidate: &LexicalCandidate) -> u8 {
         .min()
         .unwrap_or(0)
 }
+/// Raw-first tiering: any candidate matched by the user's own words ranks
+/// before every derived-only candidate, whatever field band either reached.
+/// Inside a tier the max-combined band + squashed BM25 score orders. Only
+/// derived-only candidates fall back to fewer generated queries and the
+/// earliest planner ordinal, so derived corroboration never demotes a raw
+/// candidate. Without derived evidence (expansion off, exact-ID or quoted
+/// bypass) every candidate is raw and this is score, then page and chunk ID.
 fn compare_candidates(a: &LexicalCandidate, b: &LexicalCandidate) -> std::cmp::Ordering {
+    let raw = has_raw(a);
+    has_raw(b)
+        .cmp(&raw)
+        .then_with(|| b.hit.score.total_cmp(&a.hit.score))
+        .then_with(|| {
+            if raw {
+                std::cmp::Ordering::Equal
+            } else {
+                generated_count(a)
+                    .cmp(&generated_count(b))
+                    .then_with(|| earliest(a).cmp(&earliest(b)))
+            }
+        })
+        .then_with(|| a.hit.source.page_id.cmp(&b.hit.source.page_id))
+        .then_with(|| a.hit.source.chunk_id.cmp(&b.hit.source.chunk_id))
+}
+/// Pre-#853 order, kept only to choose which candidates survive the limit:
+/// derived evidence may still add candidates even when weak raw hits alone
+/// could fill it.
+fn compare_for_selection(a: &LexicalCandidate, b: &LexicalCandidate) -> std::cmp::Ordering {
     b.hit
         .score
         .total_cmp(&a.hit.score)
@@ -373,6 +400,17 @@ fn compare_candidates(a: &LexicalCandidate, b: &LexicalCandidate) -> std::cmp::O
         .then_with(|| earliest(a).cmp(&earliest(b)))
         .then_with(|| a.hit.source.page_id.cmp(&b.hit.source.page_id))
         .then_with(|| a.hit.source.chunk_id.cmp(&b.hit.source.chunk_id))
+}
+/// Select the top `limit` by score, then order the survivors raw-first.
+fn select_candidates(
+    best: HashMap<(String, String), LexicalCandidate>,
+    limit: usize,
+) -> Vec<LexicalCandidate> {
+    let mut candidates: Vec<_> = best.into_values().collect();
+    candidates.sort_by(compare_for_selection);
+    candidates.truncate(limit);
+    candidates.sort_by(compare_candidates);
+    candidates
 }
 fn merge_hit(
     best: &mut HashMap<(String, String), LexicalCandidate>,
@@ -548,9 +586,7 @@ impl LanceChunkTable {
             }
         }
         let start = Instant::now();
-        let mut candidates: Vec<_> = best.into_values().collect();
-        candidates.sort_by(compare_candidates);
-        candidates.truncate(query.limit);
+        let candidates = select_candidates(best, query.limit);
         reservation.account_cpu(start)?;
         Ok(BoundedLexicalResult {
             candidates,
@@ -835,6 +871,50 @@ mod execution_tests {
         std::fs::remove_dir_all(path).unwrap();
     }
     #[tokio::test]
+    async fn raw_text_match_outranks_derived_only_title_match_and_bypasses_add_no_derived_evidence()
+    {
+        let path = temp_database("dictionary-raw-first");
+        let metadata = embedding("dictionary-raw-first-v1", 3);
+        let table = LanceChunkTable::create(&path, "chunks", metadata.clone())
+            .await
+            .unwrap();
+        let rows: Vec<_> = [
+            fts_chunk("derived", "derived-chunk", "Hamn", "Kaj och pir."),
+            fts_chunk(
+                "raw",
+                "raw-chunk",
+                "Notes",
+                "A long note that mentions harbour once.",
+            ),
+        ]
+        .into_iter()
+        .map(|c| EmbeddedChunk::new(c, vec![1.0, 0.0, 0.0]))
+        .collect();
+        table.upsert(&metadata, &rows).await.unwrap();
+        table
+            .rebuild_fts_index(&FtsIndexConfig::lexical_expansion_v1())
+            .await
+            .unwrap();
+        let dictionary = crate::lexical_dictionary::tests::dictionary(&[("harbour", "hamn")]);
+        let pool = CandidateBudget::new(1).unwrap();
+        let pages = |r: &BoundedLexicalResult| {
+            r.candidates
+                .iter()
+                .map(|c| c.hit.source.page_id.clone())
+                .collect::<Vec<_>>()
+        };
+        let expanded = run(&table, "harbour", &dictionary, &pool).await;
+        assert_eq!(pages(&expanded), ["raw", "derived"]);
+        let exact = run(&table, "derived-chunk", &dictionary, &pool).await;
+        assert_eq!(exact.candidates[0].hit.source.chunk_id, "derived-chunk");
+        assert!(exact.candidates.iter().all(has_raw));
+        let quoted = run(&table, "\"harbour\"", &dictionary, &pool).await;
+        assert_eq!(pages(&quoted), ["raw"]);
+        assert!(quoted.candidates.iter().all(has_raw));
+        drop(table);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+    #[tokio::test]
     async fn cancelled_expired_or_unadmitted_requests_do_not_return_partial_hits() {
         let path = temp_database("dictionary-controls");
         let metadata = embedding("dictionary-controls-v1", 3);
@@ -1049,31 +1129,90 @@ mod ranking_tests {
             planner_ordinal: ordinal,
         }
     }
+    fn raw(field: &str) -> LexicalMatch {
+        LexicalMatch::Raw {
+            field: field.into(),
+        }
+    }
+    fn scored(page: &str, score: f32) -> FtsIndexHit {
+        FtsIndexHit { score, ..hit(page) }
+    }
+    fn ranked(best: HashMap<(String, String), LexicalCandidate>) -> Vec<String> {
+        select_candidates(best, usize::MAX)
+            .into_iter()
+            .map(|c| c.hit.source.page_id)
+            .collect()
+    }
     #[test]
-    fn equal_scores_prefer_raw_then_fewer_generated_queries_then_ordinal_and_ids() {
+    fn equal_scores_order_derived_only_by_fewer_generated_queries_then_ordinal_and_ids() {
         let mut best = HashMap::new();
-        merge_hit(
-            &mut best,
-            hit("z-raw"),
-            2.0,
-            LexicalMatch::Raw {
-                field: "title".into(),
-            },
-        )
-        .unwrap();
+        merge_hit(&mut best, hit("z-raw"), 2.0, raw("title")).unwrap();
         merge_hit(&mut best, hit("a-many"), 2.0, derived(0)).unwrap();
         merge_hit(&mut best, hit("a-many"), 2.0, derived(1)).unwrap();
         merge_hit(&mut best, hit("b-later"), 2.0, derived(1)).unwrap();
         merge_hit(&mut best, hit("c-early"), 2.0, derived(0)).unwrap();
         merge_hit(&mut best, hit("d-early"), 2.0, derived(0)).unwrap();
-        let mut candidates: Vec<_> = best.into_values().collect();
-        candidates.sort_by(compare_candidates);
-        let pages: Vec<_> = candidates
-            .iter()
-            .map(|c| c.hit.source.page_id.as_str())
+        // Max-combine never sums: two generated matches keep one band score.
+        assert!(best.values().all(|c| c.hit.score == 2.5));
+        assert_eq!(
+            ranked(best),
+            ["z-raw", "c-early", "d-early", "b-later", "a-many"]
+        );
+    }
+    #[test]
+    fn strong_derived_only_hit_survives_the_limit_when_weak_raw_hits_could_fill_it() {
+        let mut best = HashMap::new();
+        for page in ["raw-1", "raw-2", "raw-3"] {
+            merge_hit(&mut best, scored(page, 0.1), 1.0, raw("text")).unwrap();
+        }
+        merge_hit(&mut best, scored("derived-title", 5.0), 2.0, derived(0)).unwrap();
+        let pages: Vec<_> = select_candidates(best, 2)
+            .into_iter()
+            .map(|c| c.hit.source.page_id)
             .collect();
-        assert_eq!(pages, ["z-raw", "c-early", "d-early", "b-later", "a-many"]);
-        assert!(candidates.iter().all(|c| c.hit.score == 2.5));
+        assert_eq!(pages, ["raw-1", "derived-title"]);
+    }
+    #[test]
+    fn any_raw_evidence_ranks_before_a_higher_scoring_derived_only_title_hit() {
+        let mut best = HashMap::new();
+        merge_hit(&mut best, scored("a-derived-title", 50.0), 2.0, derived(0)).unwrap();
+        merge_hit(&mut best, scored("z-raw-text", 0.1), 1.0, raw("text")).unwrap();
+        assert_eq!(ranked(best), ["z-raw-text", "a-derived-title"]);
+    }
+    #[test]
+    fn derived_corroboration_never_demotes_a_raw_candidate_below_an_equal_raw_one() {
+        let mut best = HashMap::new();
+        merge_hit(&mut best, hit("a-raw-only"), 1.0, raw("text")).unwrap();
+        merge_hit(&mut best, hit("b-corroborated"), 1.0, raw("text")).unwrap();
+        merge_hit(&mut best, hit("b-corroborated"), 1.0, derived(0)).unwrap();
+        merge_hit(&mut best, hit("b-corroborated"), 1.0, derived(1)).unwrap();
+        // Equal raw scores fall through to IDs, not to generated-query counts.
+        assert_eq!(ranked(best), ["a-raw-only", "b-corroborated"]);
+        let mut best = HashMap::new();
+        merge_hit(&mut best, hit("a-raw-only"), 1.0, raw("text")).unwrap();
+        merge_hit(&mut best, hit("b-corroborated"), 1.0, raw("text")).unwrap();
+        merge_hit(&mut best, hit("b-corroborated"), 2.0, derived(0)).unwrap();
+        // Max-combine keeps the stronger derived band inside the raw tier.
+        assert_eq!(ranked(best), ["b-corroborated", "a-raw-only"]);
+    }
+    #[test]
+    fn without_derived_evidence_order_is_score_then_page_and_chunk_ids() {
+        let mut best = HashMap::new();
+        merge_hit(&mut best, scored("c-text", 9.0), 1.0, raw("text")).unwrap();
+        merge_hit(
+            &mut best,
+            scored("b-property", 1.0),
+            1.5,
+            raw("property_text"),
+        )
+        .unwrap();
+        merge_hit(&mut best, scored("z-title", 1.0), 2.0, raw("title")).unwrap();
+        merge_hit(&mut best, scored("a-title", 1.0), 2.0, raw("title")).unwrap();
+        merge_hit(&mut best, scored("id", 0.0), 4.0, raw("chunk_id")).unwrap();
+        assert_eq!(
+            ranked(best),
+            ["id", "a-title", "z-title", "b-property", "c-text"]
+        );
     }
     #[test]
     fn repeated_polysemous_evidence_never_adds_scores_or_replaces_source_citations() {

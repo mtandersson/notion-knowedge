@@ -79,11 +79,28 @@ There are no retries or queues within this component.
 
 ## Scores and evidence
 
-Native nonnegative BM25 maps to `band + score/(1+score)`, retaining ID/title/body
-bands 4/2/1. Merging keeps the maximum score and original canonical source;
-matching several translations never adds scores. Equal scores prefer raw
-evidence, fewer distinct generated query ordinals, earlier ordinal, then stable
-page and chunk IDs. Existing hybrid RRF remains unchanged.
+Native nonnegative BM25 maps to `band + score/(1+score)`, retaining
+ID/title/property/body bands 4/2/1.5/1. Merging keeps the maximum score and
+original canonical source; matching several translations never adds scores.
+
+Selection is unchanged: the top `limit` candidates are chosen by score (ties:
+raw evidence, fewer generated ordinals, earliest ordinal, IDs), so derived
+evidence can still add candidates when weak raw hits could fill the limit.
+Only the survivors are then ordered raw-first (#853). Every candidate with any raw (user-word)
+evidence ranks before every derived-only candidate, regardless of band: a
+derived-only title hit never outranks a raw body or property hit. Inside each
+tier the merged score orders. Equal raw-tier scores fall through to stable page
+and chunk IDs; generated-query count and planner ordinal never apply there, so
+derived corroboration of a raw candidate is never a penalty (its max-combined
+score may lift it within the raw tier). Equal derived-only scores prefer fewer
+distinct generated query ordinals, then the earliest ordinal, then page and
+chunk IDs. With expansion off, or on the exact-ID and quoted-phrase bypasses,
+there is no derived evidence, so ordering stays score then page and chunk ID.
+
+Hybrid RRF remains unchanged. Hybrid `promote_exact_titles` runs after fusion
+and moves pages whose title equals the whole query to the front by title
+equality alone, so it still overrides the lexical tiers: an exact-title page
+ranks first whether its lexical evidence was raw or derived.
 
 `BoundedLexicalResult` adds sorted, deduplicated internal match records to each
 hit, capped at 20: raw field evidence or `lexical_dictionary_v1` with verified

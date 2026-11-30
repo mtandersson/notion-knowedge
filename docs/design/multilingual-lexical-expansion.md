@@ -126,9 +126,11 @@ remaining coverage risk, not a reason to consult evaluation answers.
 6. Merge by `(page_id, chunk_id)` from the same snapshot. Preserve existing
    score bands: exact ID above title above body, with native nonnegative BM25
    mapped as `band + s/(1+s)`. A translated title/body match uses its actual
-   native score and the same field band, not a fabricated semantic score. For
-   equal scores prefer raw evidence, then fewer generated queries/earlier
-   planner ordinal, then page and chunk ID. Do not sum scores merely because a
+   native score and the same field band, not a fabricated semantic score.
+   Superseded by #853: any raw evidence ranks before derived-only evidence;
+   inside each tier order by score, and only derived-only ties use fewer
+   generated queries/earlier planner ordinal, then page and chunk ID (see
+   [bounded-lexical-execution.md](../bounded-lexical-execution.md)). Do not sum scores merely because a
    polysemous term matched several translations. Raw-only defaults and hybrid
    RRF/tie policy otherwise remain unchanged.
 7. Return only original canonical text/snippets and citations. If an expansion
