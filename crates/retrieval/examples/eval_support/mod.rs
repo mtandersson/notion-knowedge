@@ -38,6 +38,10 @@ struct Query {
     text: String,
     language: String,
     category: String,
+    /// Caller-side filters (#857) are rejected: this exact vector baseline
+    /// has no metadata index and must not silently ignore them.
+    #[serde(default)]
+    filters: Option<serde_json::Value>,
 }
 
 fn rank<'a>(
@@ -95,6 +99,7 @@ pub fn arguments() -> Result<(String, String, Request), Box<dyn std::error::Erro
         || request.top_k == 0
         || request.pages.is_empty()
         || request.queries.is_empty()
+        || request.queries.iter().any(|q| q.filters.is_some())
     {
         return Err("unsupported or empty evaluation request".into());
     }

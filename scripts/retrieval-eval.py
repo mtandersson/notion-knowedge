@@ -139,50 +139,108 @@ def validate_response(response, mode, data, chunks, top_k):
     return seen
 
 
-def evaluate(data, command, modes, top_k, timeout):
+def load_composition(path, data):
+    """Caller-side filters for one category: evaluation input, never runtime.
+
+    Each entry states the typed metadata filter a competent MCP caller would
+    send for that query. The dataset, its queries and judgments stay unchanged.
+    """
+    try:
+        with path.open(encoding="utf-8") as stream:
+            composition = json.load(stream)
+    except (OSError, ValueError) as exc:
+        raise EvaluationError("cannot read composition as UTF-8 JSON") from exc
+    required_object(composition, {"schema_version", "dataset_id", "category", "filters"}, "composition")
+    if type(composition["schema_version"]) is not int or composition["schema_version"] != 1:
+        raise EvaluationError("unsupported composition schema")
+    if composition["dataset_id"] != data["dataset_id"]:
+        raise EvaluationError("composition dataset mismatch")
+    category = nonempty(composition["category"], "composition.category")
+    filters = composition["filters"]
+    expected = {q["id"] for q in data["queries"] if q["category"] == category}
+    if not isinstance(filters, dict) or not expected or set(filters) != expected:
+        raise EvaluationError("composition must declare filters for exactly every query in its category")
+    if any(not isinstance(value, dict) or not value for value in filters.values()):
+        raise EvaluationError("composition filters must be nonempty objects")
+    return composition
+
+
+def score(queries, rankings, mode, top_k, results):
+    relevant_hits = direct_hits = 0
+    query_metric_rows = []
+    for query in queries:
+        judged = {j["source_id"]: j["grade"] for j in query["relevant"]}
+        ranked = rankings[query["id"]]
+        grades = [judged.get(cid, 0) for cid in ranked]
+        metrics = query_metrics(judged, ranked, top_k)
+        query_metric_rows.append(metrics)
+        relevant_hits += any(grade > 0 for grade in grades)
+        direct_hits += 3 in grades
+        results.append({
+            "mode": mode, "query_id": query["id"],
+            "language": query["language"], "category": query["category"],
+            "ranked_source_ids": ranked, "grades": grades,
+            "metrics": metrics,
+        })
+    return {
+        "queries": len(queries),
+        "queries_with_any_relevant_at_k": relevant_hits,
+        "queries_with_direct_answer_at_k": direct_hits,
+        "metrics": macro_metrics(query_metric_rows),
+    }
+
+
+def evaluate(data, command, modes, top_k, timeout, composition=None):
     chunks = {chunk["id"] for page in data["pages"] for chunk in page["chunks"]}
+    fields = ("id", "text", "language", "category")
     request = {
         "schema_version": 1, "dataset_id": data["dataset_id"],
         "as_of": data["as_of"], "top_k": top_k,
         "pages": data["pages"],
-        "queries": [
-            {name: q[name] for name in ("id", "text", "language", "category")}
-            for q in data["queries"]
-        ],
+        "queries": [{name: q[name] for name in fields} for q in data["queries"]],
     }
-    results, summaries = [], {}
+    results, summaries, rankings_by_mode = [], {}, {}
     for mode in modes:
-        rankings = validate_response(
+        rankings_by_mode[mode] = validate_response(
             run_adapter(command, {**request, "mode": mode}, timeout),
             mode, data, chunks, top_k,
         )
-        relevant_hits = direct_hits = 0
-        query_metric_rows = []
-        for query in data["queries"]:
-            judged = {j["source_id"]: j["grade"] for j in query["relevant"]}
-            ranked = rankings[query["id"]]
-            grades = [judged.get(cid, 0) for cid in ranked]
-            metrics = query_metrics(judged, ranked, top_k)
-            query_metric_rows.append(metrics)
-            relevant_hits += any(grade > 0 for grade in grades)
-            direct_hits += 3 in grades
-            results.append({
-                "mode": mode, "query_id": query["id"],
-                "language": query["language"], "category": query["category"],
-                "ranked_source_ids": ranked, "grades": grades,
-                "metrics": metrics,
-            })
-        summaries[mode] = {
-            "queries": len(data["queries"]),
-            "queries_with_any_relevant_at_k": relevant_hits,
-            "queries_with_direct_answer_at_k": direct_hits,
-            "metrics": macro_metrics(query_metric_rows),
-        }
-    return {
+        summaries[mode] = score(data["queries"], rankings_by_mode[mode], mode, top_k, results)
+    report = {
         "schema_version": 1, "dataset_id": data["dataset_id"],
         "as_of": data["as_of"], "top_k": top_k, "modes": list(modes),
         "summary": summaries, "results": results,
     }
+    if composition is not None:
+        # Separate variant: the unfiltered path above is unchanged and remains
+        # the primary measurement. Both are reported for the same queries.
+        filters = composition["filters"]
+        subset = [q for q in data["queries"] if q["id"] in filters]
+        composed = {
+            **request,
+            "queries": [
+                {**{name: q[name] for name in fields}, "filters": filters[q["id"]]}
+                for q in subset
+            ],
+        }
+        composed_results, composed_summaries = [], {}
+        for mode in modes:
+            rankings = validate_response(
+                run_adapter(command, {**composed, "mode": mode}, timeout),
+                mode, {**data, "queries": subset}, chunks, top_k,
+            )
+            composed_summaries[mode] = {
+                "unfiltered": score(subset, rankings_by_mode[mode], mode, top_k, []),
+                "composed": score(subset, rankings, mode, top_k, composed_results),
+            }
+        report["composition"] = {
+            "category": composition["category"],
+            "caller_side": True,
+            "filters": filters,
+            "summary": composed_summaries,
+            "results": composed_results,
+        }
+    return report
 
 
 def main(argv=None):
@@ -193,6 +251,10 @@ def main(argv=None):
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--timeout", type=float, default=60, help="Adapter deadline in seconds (up to 3600 for local CPU model runs)")
     parser.add_argument("--output", default="-", help="JSON path or '-' for stdout")
+    parser.add_argument(
+        "--composition", type=Path,
+        help="Optional caller-side filter declarations for one category; adds a separate composed variant",
+    )
     args = parser.parse_args(argv)
     try:
         modes = args.modes.split(",")
@@ -206,7 +268,8 @@ def main(argv=None):
         data, _ = load_dataset(args.dataset)
         if args.output != "-" and Path(args.output).resolve() == args.dataset.resolve():
             raise EvaluationError("output may not overwrite dataset")
-        report = evaluate(data, command, modes, args.top_k, args.timeout)
+        composition = load_composition(args.composition, data) if args.composition else None
+        report = evaluate(data, command, modes, args.top_k, args.timeout, composition)
         serialized = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         if args.output == "-":
             sys.stdout.write(serialized)
@@ -225,6 +288,15 @@ def main(argv=None):
                 ),
                 file=sys.stderr,
             )
+            if composition is not None:
+                pair = report["composition"]["summary"][mode]
+                print(
+                    f"{mode} {composition['category']}: unfiltered MRR="
+                    f"{pair['unfiltered']['metrics']['mrr']:.4f}; composed MRR="
+                    f"{pair['composed']['metrics']['mrr']:.4f} "
+                    f"({pair['composed']['queries']} queries, caller-side filters)",
+                    file=sys.stderr,
+                )
         return 0
     except EvaluationError as exc:
         print(f"retrieval-eval: {exc}", file=sys.stderr)

@@ -10,6 +10,7 @@ import unittest
 
 SCRIPT = Path(__file__).with_name("retrieval-eval.py")
 DATASET = Path(__file__).resolve().parents[1] / "eval/retrieval/personal-knowledge-v1.json"
+COMPOSITION = DATASET.with_name("date-status-composition-v1.json")
 
 # Contract probe only: purposely *not* a ranking model or ground-truth oracle.
 STUB = '''
@@ -28,7 +29,8 @@ ranked = (
     else sorted(ids)[:payload["top_k"]]
 )
 entries = [
-    {"query_id": q["id"], "ranked_source_ids": ranked}
+    {"query_id": q["id"],
+     "ranked_source_ids": sorted(ids, reverse=True)[:payload["top_k"]] if "filters" in q else ranked}
     for q in payload["queries"]
 ]
 problem = os.environ.get("EVAL_STUB_FAIL")
@@ -135,6 +137,49 @@ class EvaluationHarnessTests(unittest.TestCase):
         data["queries"][0]["relevant"][0]["source_id"] = "not-in-corpus"
         path.write_text(json.dumps(data), encoding="utf-8")
         self.assertEqual(self.run_cli("--dataset", str(path)).returncode, 2)
+
+    def test_composition_adds_a_separate_variant_and_leaves_the_unfiltered_path_unchanged(self):
+        baseline = json.loads(self.run_cli("--top-k", "3").stdout)
+        run = self.run_cli("--top-k", "3", "--composition", str(COMPOSITION))
+        self.assertEqual(run.returncode, 0, run.stderr)
+        report = json.loads(run.stdout)
+        composition = report.pop("composition")
+        self.assertEqual(report, baseline)
+        declared = json.loads(COMPOSITION.read_text(encoding="utf-8"))["filters"]
+        date_status = {
+            q["id"] for q in json.loads(DATASET.read_text(encoding="utf-8"))["queries"]
+            if q["category"] == "date_status"
+        }
+        self.assertEqual(set(declared), date_status)
+        self.assertTrue(composition["caller_side"])
+        self.assertEqual(composition["category"], "date_status")
+        for mode in ("vector", "fts", "hybrid"):
+            pair = composition["summary"][mode]
+            self.assertEqual(pair["unfiltered"]["queries"], len(date_status))
+            self.assertEqual(pair["composed"]["queries"], len(date_status))
+        self.assertEqual({row["query_id"] for row in composition["results"]}, date_status)
+        unfiltered = {(r["mode"], r["query_id"]): r["ranked_source_ids"] for r in baseline["results"]}
+        self.assertTrue(all(
+            row["ranked_source_ids"] != unfiltered[(row["mode"], row["query_id"])]
+            for row in composition["results"]
+        ), "composed requests must carry the declared filters to the adapter")
+        self.assertIn("composed MRR", run.stderr)
+
+    def test_invalid_composition_is_fatal(self):
+        declared = json.loads(COMPOSITION.read_text(encoding="utf-8"))
+        path = Path(self.temp.name) / "composition.json"
+        for change in (
+            lambda c: c["filters"].pop("date-bike-en"),
+            lambda c: c["filters"].update({"unknown-query": {"edited": {"from": "x"}}}),
+            lambda c: c["filters"].update({"date-bike-en": {}}),
+            lambda c: c.update({"dataset_id": "other"}),
+            lambda c: c.update({"schema_version": 2}),
+        ):
+            candidate = json.loads(json.dumps(declared))
+            change(candidate)
+            path.write_text(json.dumps(candidate), encoding="utf-8")
+            with self.subTest(candidate=candidate):
+                self.assertEqual(self.run_cli("--composition", str(path)).returncode, 2)
 
 
 if __name__ == "__main__":
