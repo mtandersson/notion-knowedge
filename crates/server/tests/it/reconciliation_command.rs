@@ -5173,3 +5173,70 @@ async fn restart_after_resync_with_pending_semantic_work_reuses_the_cache() {
         "restart before embedding finished must reuse the cache"
     );
 }
+
+/// #847: a restart during the initial discovery walk of a cache rebuild,
+/// before any page is committed, must not leave a cache that every later
+/// start refuses. Startup either reuses it or resets and resyncs it.
+#[tokio::test]
+async fn startup_after_a_rebuild_interrupted_during_discovery_resyncs_the_cache() {
+    let http = start_notion().await;
+    let f = Fixture::new(&http).await;
+    counts(&f.command(&http, &["--reconcile", "apply"]).await, 3, 0, 0);
+    let pages = indexed_pages(&f.open(&http, OpenMode::ReadOnly).await.coordinator);
+    assert!(pages.contains(PAGE));
+
+    http.discovery_pause.armed.store(true, Ordering::SeqCst);
+    let rebuild = tokio::spawn({
+        let settings = f.settings.clone();
+        let state = f.state.clone();
+        let client = http.client();
+        let provider = f.provider.clone();
+        async move {
+            IndexRuntime::reset_and_resync(&settings, &state, authority(), client, provider)
+                .await
+                .map(drop)
+        }
+    });
+    tokio::time::timeout(
+        std::time::Duration::from_secs(30),
+        http.discovery_pause.started.notified(),
+    )
+    .await
+    .expect("the rebuild reaches the paused discovery read");
+    // The process stops mid-discovery: nothing has been committed yet.
+    rebuild.abort();
+    assert!(rebuild.await.unwrap_err().is_cancelled());
+    http.discovery_pause.proceed.notify_one();
+    // The reset ran and left the rebuild pending, with no page committed.
+    let interrupted =
+        notion_knowledge_retrieval::sync_state::SqliteSyncStateStore::open_read_only(&f.state)
+            .unwrap();
+    assert!(interrupted.cache_rebuild_pending().unwrap());
+    drop(interrupted);
+    assert!(
+        !f.settings.index.join("chunks.lance").exists()
+            || indexed_pages(&f.open(&http, OpenMode::ReadOnly).await.coordinator).is_empty(),
+        "the interrupted rebuild committed no page"
+    );
+
+    for attempt in 0..2 {
+        let reads = http.body_reads.load(Ordering::SeqCst);
+        let runtime = IndexRuntime::recover_for_reads(
+            &f.settings,
+            &f.state,
+            authority(),
+            http.client(),
+            f.provider.clone(),
+        )
+        .await
+        .unwrap_or_else(|error| panic!("start {attempt} after the interrupted rebuild: {error}"));
+        assert!(!runtime.coordinator.state().cache_rebuild_pending().unwrap());
+        assert_eq!(indexed_pages(&runtime.coordinator), pages);
+        // The first start resyncs from Notion; the second reuses that cache.
+        assert_eq!(
+            http.body_reads.load(Ordering::SeqCst) > reads,
+            attempt == 0,
+            "start {attempt}"
+        );
+    }
+}
