@@ -64,7 +64,9 @@ fn is_outdated_schema_version(version: &str) -> bool {
     let current: u32 = CHUNK_TABLE_SCHEMA_VERSION
         .parse()
         .expect("the chunk table schema version is a positive integer");
-    version.parse::<u32>().is_ok_and(|v| (1..current).contains(&v))
+    version
+        .parse::<u32>()
+        .is_ok_and(|v| (1..current).contains(&v))
 }
 const CANONICAL_CHUNK_SCHEMA_VERSION: &str = "1";
 const TABLE_SCHEMA_KEY: &str = "notion_knowledge.chunk_table.schema_version";
@@ -2213,7 +2215,8 @@ pub async fn rewrite_table_as_schema_version_1(
     database
         .create_table(
             table_name,
-            Box::new(RecordBatchIterator::new(batches, schema)),
+            Box::new(RecordBatchIterator::new(batches, schema))
+                as Box<dyn arrow_array::RecordBatchReader + Send>,
         )
         .execute()
         .await?;

@@ -549,6 +549,7 @@ async fn read_startup_resets_and_resyncs_a_cache_written_under_an_older_chunk_sc
     for lexical in [None, Some(plan)] {
         let http = start_notion().await;
         let f = Fixture::new(&http).await;
+        counts(&f.command(&http, &["--reconcile", "apply"]).await, 3, 0, 0);
         let startup = || async {
             match lexical.clone() {
                 None => {
