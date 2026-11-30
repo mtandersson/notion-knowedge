@@ -26,6 +26,10 @@ pub struct SearchFilters {
     pub root_page_ids: Option<Vec<String>>,
     #[serde(default, deserialize_with = "present")]
     pub metadata: Option<notion_knowledge_core::search_filters::MetadataFilters>,
+    /// Canonical page UUID. Narrows candidates to authorized pages linked one
+    /// hop from it through committed link edges. Never changes ranking.
+    #[serde(default, deserialize_with = "present")]
+    pub linked_from: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -48,6 +52,16 @@ impl SearchRequest {
             return Err("limit must be between 1 and 100");
         }
         if let Some(filters) = &self.filters {
+            if let Some(anchor) = &filters.linked_from {
+                let probe = crate::related::RelatedRequest {
+                    page_id: anchor.clone(),
+                    depth: 1,
+                    limit: 1,
+                };
+                if probe.validate().is_err() {
+                    return Err("linked_from must be a canonical lowercase page UUID");
+                }
+            }
             if let Some(metadata) = &filters.metadata {
                 metadata.validate()?;
             }
@@ -110,7 +124,8 @@ pub fn tool() -> Tool {
         "query":{"type":"string","minLength":1,"maxLength":4096,"pattern":crate::NONBLANK_TEXT_PATTERN,"description":"Natural-language question or exact terms."},
         "limit":{"type":"integer","minimum":1,"maximum":100},
         "mode":{"type":"string","enum":["semantic","lexical","hybrid"]},
-        "filters":{"type":"object","additionalProperties":false,"properties":{"page_ids":ids,"root_page_ids":ids,"metadata":metadata}}
+        "filters":{"type":"object","additionalProperties":false,"properties":{"page_ids":ids,"root_page_ids":ids,"metadata":metadata,
+            "linked_from":{"type":"string","minLength":36,"maxLength":36,"description":"Canonical page UUID from an authorized result. Only pages linked one hop from it (either direction, committed Notion links, not relation properties) are candidates; ranking is unchanged. An unknown or inaccessible page is an error. Requires the graph adapter."}}}
     }});
     let output = json!({"type":"object","additionalProperties":false,"required":["results"],"properties":{
         "semantic_status":{"type":"string","enum":["unavailable"],"description":"Hybrid search returned lexical results after the embedding model could not process the query."},

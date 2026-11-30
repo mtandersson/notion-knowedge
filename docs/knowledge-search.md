@@ -174,3 +174,44 @@ remain explicit retrieval-unavailable errors, never silent partial filtering.
 The [integrated retrieval smoke](retrieval-smoke.md) maps the search, source
 expansion and fresh-read acceptance criteria to reproducible credential-free
 checks, including the remaining bootstrap composition boundary.
+
+## One-hop link narrowing (`linked_from`, #858)
+
+`filters.linked_from` takes a canonical lowercase page UUID and narrows the
+candidates to pages linked **one hop** from it, in either direction, through
+committed Notion link edges (`link:*`). Relation-property edges are not links
+and do not count. It changes which sources can match, never how they rank:
+the graph boost stays off, and a request without `linked_from` behaves exactly
+as before, so the original measurement path does not change.
+
+```json
+{"query":"rollout plan","limit":10,"mode":"hybrid",
+ "filters":{"linked_from":"22222222-2222-2222-2222-222222222222"}}
+```
+
+**Why this is on `knowledge_search` and not `knowledge_related`.** The field
+narrows ranked search candidates, which `knowledge_related` does not produce.
+On the search side it reduces to the existing explicit `page_ids` filter, so
+it reuses that filter's pre-limit enforcement in every retrieval mode. The
+graph side reuses the `knowledge_related` authorization helper and the same
+injected committed `GraphEdgeStore`, so it adds no new edge storage and no new
+authorization path. Adding it to `knowledge_related` would instead have put a
+query, a mode and ranked chunk output on a navigation tool.
+
+Behaviour:
+
+- The anchor is authorized against the effective roots (server scope
+  intersected with any `root_page_ids`) before any graph read. An unknown,
+  denied or out-of-scope anchor returns `source_not_accessible`, not an empty
+  result. A malformed anchor is rejected as invalid arguments.
+- Each neighbor is authorized against the same roots, and only authorized
+  neighbors become the page filter. Scope therefore applies before the
+  candidate limit.
+- When `page_ids` is also given, the filter is the intersection. An anchor
+  that is in scope but has no authorized link neighbors returns
+  `{"results":[]}` without running a search.
+- If no graph adapter is installed, or the graph read fails closed, the result
+  is `graph_unavailable`. More than 100 authorized neighbors returns
+  `linked_from_too_broad`; narrow the search further with `page_ids`.
+
+Tests: `crates/mcp/tests/linked_from.rs`.

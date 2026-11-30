@@ -217,6 +217,93 @@ pub async fn navigate(
     })
 }
 
+/// Most authorized one-hop link neighbors a `linked_from` search may narrow to;
+/// equal to the explicit `page_ids` filter bound.
+pub const MAX_LINKED_NEIGHBORS: usize = 100;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkedFromError {
+    /// Malformed, unknown, denied, or out-of-scope anchor.
+    Inaccessible,
+    /// Graph or authorization storage failed closed.
+    Unavailable,
+    /// More authorized link neighbors than one search can narrow to.
+    TooBroad,
+}
+
+/// Authorized pages linked one hop (either direction) from an authorized
+/// anchor through committed `link:` edges. Relation-property edges are not
+/// links and are ignored. Each neighbor is freshly authorized against `roots`
+/// before it can narrow a search, so the result is safe to use as an
+/// explicit page filter ahead of the candidate limit.
+pub async fn linked_neighbors(
+    anchor: &str,
+    graph: &dyn GraphEdgeStore,
+    gate: &ReadAuthority,
+    roots: &[String],
+) -> Result<BTreeSet<String>, LinkedFromError> {
+    let probe = RelatedRequest {
+        page_id: anchor.to_owned(),
+        depth: 1,
+        limit: 1,
+    };
+    probe
+        .validate()
+        .map_err(|_| LinkedFromError::Inaccessible)?;
+    let check = |id: String| async move {
+        authorized(gate, &id, roots)
+            .await
+            .map_err(|_| LinkedFromError::Unavailable)
+    };
+    if roots.is_empty() || !check(anchor.to_owned()).await? {
+        return Err(LinkedFromError::Inaccessible);
+    }
+    let snapshot = graph
+        .read_snapshot()
+        .map_err(|_| LinkedFromError::Unavailable)?;
+    let graph = snapshot.as_deref().unwrap_or(graph);
+    let outgoing = graph
+        .edges_from_bounded(anchor, MAX_FANOUT)
+        .map_err(|_| LinkedFromError::Unavailable)?;
+    let incoming = graph
+        .edges_to_bounded(anchor, MAX_FANOUT.saturating_sub(outgoing.len()))
+        .map_err(|_| LinkedFromError::Unavailable)?;
+    if outgoing.len().saturating_add(incoming.len()) > MAX_FANOUT {
+        return Err(LinkedFromError::Unavailable);
+    }
+    let mut candidates = BTreeSet::new();
+    for edge in &outgoing {
+        if edge.source_page_id() != anchor {
+            return Err(LinkedFromError::Unavailable);
+        }
+        if let (true, GraphTarget::Page { page_id }) =
+            (edge.relation_type().starts_with("link:"), edge.target())
+        {
+            candidates.insert(page_id.clone());
+        }
+    }
+    for edge in &incoming {
+        if !matches!(edge.target(), GraphTarget::Page { page_id } if page_id == anchor) {
+            return Err(LinkedFromError::Unavailable);
+        }
+        if edge.relation_type().starts_with("link:") {
+            candidates.insert(edge.source_page_id().to_owned());
+        }
+    }
+    candidates.remove(anchor);
+    let mut neighbors = BTreeSet::new();
+    for id in candidates {
+        // Never use graph links as permission proofs.
+        if check(id.clone()).await? {
+            neighbors.insert(id);
+            if neighbors.len() > MAX_LINKED_NEIGHBORS {
+                return Err(LinkedFromError::TooBroad);
+            }
+        }
+    }
+    Ok(neighbors)
+}
+
 pub fn tool() -> Tool {
     let input = json!({
         "type":"object",

@@ -626,7 +626,8 @@ impl KnowledgeServer {
                     ));
                 };
                 let filters = input.filters;
-                let page_ids = filters.as_ref().and_then(|f| f.page_ids.clone());
+                let mut page_ids = filters.as_ref().and_then(|f| f.page_ids.clone());
+                let linked_from = filters.as_ref().and_then(|f| f.linked_from.clone());
                 let metadata = filters
                     .as_ref()
                     .and_then(|f| f.metadata.clone())
@@ -666,6 +667,55 @@ impl KnowledgeServer {
                             return Ok(error("source_not_accessible: page not in approved scope"));
                         }
                     }
+                }
+                // linked_from narrows to authorized one-hop link neighbors as an
+                // explicit page filter, so scope applies before the candidate limit.
+                if let Some(anchor) = &linked_from {
+                    let Some(graph) = &self.related_graph else {
+                        return Ok(error(
+                            "graph_unavailable: linked_from requires a scoped graph adapter; no search was performed",
+                        ));
+                    };
+                    let neighbors = match related::linked_neighbors(
+                        anchor,
+                        graph.as_ref(),
+                        gate,
+                        &effective_roots,
+                    )
+                    .await
+                    {
+                        Ok(neighbors) => neighbors,
+                        Err(related::LinkedFromError::Inaccessible) => {
+                            return Ok(error(
+                                "source_not_accessible: linked_from page not in approved scope",
+                            ));
+                        }
+                        Err(related::LinkedFromError::TooBroad) => {
+                            return Ok(error(
+                                "linked_from_too_broad: anchor links to more than 100 authorized pages; add page_ids",
+                            ));
+                        }
+                        Err(related::LinkedFromError::Unavailable) => {
+                            return Ok(error(
+                                "graph_unavailable: linked_from traversal failed; no search was performed",
+                            ));
+                        }
+                    };
+                    let narrowed: Vec<String> = match page_ids.take() {
+                        Some(ids) => ids
+                            .into_iter()
+                            .filter(|id| neighbors.contains(id))
+                            .collect(),
+                        None => neighbors.into_iter().collect(),
+                    };
+                    if narrowed.is_empty() {
+                        search_metric.succeed();
+                        return Ok(rmcp::model::CallToolResult::structured(
+                            serde_json::json!({"results":[]}),
+                        )
+                        .into());
+                    }
+                    page_ids = Some(narrowed);
                 }
                 let limit = usize::from(input.limit);
                 let single_path = match input.mode {
