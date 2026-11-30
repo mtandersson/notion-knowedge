@@ -44,6 +44,9 @@ class Classify(unittest.TestCase):
         self.assertEqual(omissions.reasons(planning(examined=0, matched=0, unmatched=0)),
                          ["expansion_bypassed"])
         self.assertIn("skipped_by_budget", omissions.reasons(planning(budget=3)))
+        overlong = planning(examined=0, matched=0, unmatched=0)
+        overlong["position_limit"] = True
+        self.assertEqual(omissions.reasons(overlong), ["skipped_by_budget"])
 
 
 if __name__ == "__main__":

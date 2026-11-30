@@ -17,13 +17,15 @@ def reasons(planning):
         return ["no_lexical_planning"]
     omissions = planning["omissions"]
     found = []
-    if planning["examined_positions"] == 0 and omissions["budget_skipped_positions"] == 0:
+    if (planning["examined_positions"] == 0 and omissions["budget_skipped_positions"] == 0
+            and not planning["position_limit"]):
         found.append("expansion_bypassed")
     if omissions["unmatched_surface_positions"]:
         found.append("unmatched_surface")
     if omissions["ambiguous_units"]:
         found.append("matched_but_ambiguous")
-    if omissions["budget_skipped_positions"] or planning["unit_limit"] or planning["phrase_limit"]:
+    if (omissions["budget_skipped_positions"] or planning["position_limit"]
+            or planning["unit_limit"] or planning["phrase_limit"]):
         found.append("skipped_by_budget")
     if omissions["zero_fts_hit_units"]:
         found.append("matched_zero_fts_hits")

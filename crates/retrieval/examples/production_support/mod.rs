@@ -659,7 +659,7 @@ pub async fn run_with_lexical(
             json!({"query_id":q.id,"ranked_source_ids":ranked,"baseline_scores":scores});
         if lexical.is_some() {
             result["lexical_planning"] =
-                planning_json(&recorder.lock().map_err(|_| "planning recorder poisoned")?);
+                planning_json(&recorder.lock().map_err(|_| "planning recorder poisoned")?)?;
         }
         results.push(result);
         timings.push(json!({"query_id":q.id,"language":q.language,"category":q.category,"search_and_authorization_ms":timer.elapsed().as_secs_f64()*1000.}));
@@ -718,16 +718,16 @@ pub async fn run_with_lexical(
 /// Text-free per-query planning counts. `None` when the mode made no
 /// expanded lexical call (vector mode). Each reason counts query positions or
 /// matched units that yielded no phrase hit; no query or phrase text appears.
-fn planning_json(calls: &[PlanningDiagnostics]) -> Value {
+fn planning_json(calls: &[PlanningDiagnostics]) -> Result<Value, &'static str> {
     let [d] = calls else {
         return if calls.is_empty() {
-            Value::Null
+            Ok(Value::Null)
         } else {
-            json!({"error":"multiple lexical calls per query"})
+            Err("multiple lexical calls per query")
         };
     };
     let c = d.counters;
-    json!({
+    Ok(json!({
         "examined_positions": c.examined_positions,
         "matched_units": c.matched_units,
         "position_limit": c.position_limit,
@@ -739,7 +739,7 @@ fn planning_json(calls: &[PlanningDiagnostics]) -> Value {
             "budget_skipped_positions": c.budget_skipped_positions,
             "zero_fts_hit_units": d.zero_hit_units,
         },
-    })
+    }))
 }
 
 #[cfg(test)]
@@ -866,6 +866,10 @@ mod tests {
         assert_eq!(first["index_signature"], hybrid["index_signature"]);
         assert_eq!(first["lexical_identity"], hybrid["lexical_identity"]);
         assert_eq!(first["input_sha256"], hybrid["input_sha256"]);
+        assert_eq!(
+            hybrid["results"][5]["lexical_planning"],
+            first["results"][5]["lexical_planning"]
+        );
         assert!(
             hybrid["results"][0]["baseline_scores"]
                 .to_string()

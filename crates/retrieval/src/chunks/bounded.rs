@@ -332,7 +332,8 @@ impl LexicalCandidate {
 pub struct BoundedLexicalResult {
     pub candidates: Vec<LexicalCandidate>,
     pub planning: Counters,
-    /// Matched units whose generated phrases all returned zero FTS hits.
+    /// Matched units whose generated phrases all returned zero FTS hits
+    /// (a phrase counts as hit when its title or text branch matched).
     /// Text-free evaluation diagnostics; never affects ranking.
     pub zero_hit_units: u8,
 }

@@ -223,7 +223,7 @@ impl Dictionary {
         }
         plan.counters.examined_positions = position as u16;
         plan.counters.budget_skipped_positions =
-            u16::try_from(words.len() - position + beyond).unwrap_or(u16::MAX);
+            u16::try_from(words.len().saturating_sub(position) + beyond).unwrap_or(u16::MAX);
         let mut seen = std::collections::BTreeMap::new();
         let mut unit_ordinals = vec![Vec::new(); units.len()];
         for target_index in 0..MAX_TARGETS {
