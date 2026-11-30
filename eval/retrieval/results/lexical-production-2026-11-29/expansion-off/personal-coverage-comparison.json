@@ -1,0 +1,15 @@
+{
+  "baseline_sha256": "a7bc23f22d4fbac1f5367717b751b282d52dd2f1fa09303f3f89df8ee53e27ed",
+  "baseline": {
+    "queries": 24,
+    "queries_missing_relevant_candidates": 8,
+    "mean_best_recall_at_5_with_observed_candidates": 0.7777777777777778
+  },
+  "measured": {
+    "queries": 24,
+    "queries_missing_relevant_candidates": 7,
+    "mean_best_recall_at_5_with_observed_candidates": 0.7847222222222222
+  },
+  "lexical_expansion": "OFF",
+  "interpretation": "Candidate availability diagnostic, not relevance or policy acceptance."
+}

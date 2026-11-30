@@ -81,6 +81,30 @@ class EvidenceContracts(unittest.TestCase):
             self.assertEqual((state / "adapter-fts.json").read_bytes(), (destination / "adapter-fts.json").read_bytes())
             self.assertEqual(len(list(destination.iterdir())), 4)
 
+    def test_a_missing_source_ranked_later_is_ordering_and_an_unranked_one_is_absence(self):
+        dataset = {"queries": [{"id": "q", "relevant": [
+            {"source_id": "late", "grade": 3}, {"source_id": "gone", "grade": 2}, {"source_id": "top", "grade": 1}]}]}
+        ranked = ["top", "x1", "x2", "x3", "x4", "late"]
+        report = {"results": [{"mode": "hybrid", "query_id": "q", "category": "cross_link", "ranked_source_ids": ranked}]}
+        bucket = measurement.availability_split(dataset, report)["split"]["hybrid"]["cross_link"]
+        self.assertEqual((bucket["ordered_low"], bucket["absent"]), (1, 1))
+        self.assertEqual({m["source_id"]: m["kind"] for m in bucket["missing"]}, {"late": "ordered_low", "gone": "absent"})
+
+    def test_fts_availability_looks_through_the_deeper_candidate_list(self):
+        dataset = {"queries": [{"id": "q", "relevant": [{"source_id": "deep", "grade": 3}]}]}
+        report = {"results": [{"mode": "fts", "query_id": "q", "category": "semantic", "ranked_source_ids": ["a"]}]}
+        candidates = {"results": [{"mode": "fts", "query_id": "q", "ranked_source_ids": ["a"] + [f"c{i}" for i in range(20)] + ["deep"]}]}
+        split = measurement.availability_split(dataset, report, candidates)
+        self.assertEqual(split["split"]["fts"]["semantic"]["ordered_low"], 1)
+        self.assertEqual(split["inspected_depth"]["fts"], 100)
+
+    def test_expansion_off_refuses_inherited_lexical_settings(self):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"NK_LEXICAL_EXPANSION": "true"}), tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaises(ValueError):
+                measurement.measure(Path("/bin/true"), Path(temporary), None, Path(temporary) / "out", expansion=False)
+
 
 if __name__ == "__main__":
     unittest.main()

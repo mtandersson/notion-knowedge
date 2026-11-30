@@ -1,0 +1,54 @@
+{
+  "source_revision": "216eb7a4f26079be9f70bbe332463831b434bfd6",
+  "compiler": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: x86_64-unknown-linux-gnu\nrelease: 1.98.1\nLLVM version: 22.1.8",
+  "build_profile": "release",
+  "graph": "OFF",
+  "quality_top_k": 10,
+  "lexical_expansion": "ON",
+  "binary_sha256": "eaae99c916baee8815051a8b487c8b2e6bbebd080257d162a42a502ed7801720",
+  "lock_sha256": "0ff4ebc0847c01ad6447e3beb23d812d065c49dcbcb717472812d8330332fa76",
+  "bundle": {
+    "sha256": "1c41c97dec19ee39840741764f7d568507725a33a41aa3f9784f3feaffc2ad64",
+    "payload_bytes": 3798927,
+    "relations": 127216,
+    "importer_identity_sha256": "a388844004acec8714a7e3c2ea9db388fefbf8c61d022f10f710346240964576"
+  },
+  "model_assets": [
+    {
+      "file": "config.json",
+      "sha256": "b5bf1f51fc45be473a54718cef92448d90a1be001bf9b9a44b8c7f10a19feaa9"
+    },
+    {
+      "file": "tokenizer.json",
+      "sha256": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a"
+    },
+    {
+      "file": "model.safetensors",
+      "sha256": "0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd"
+    }
+  ],
+  "datasets": {
+    "personal": "b96d4eba5be7ea7b9d48be12ce088d455f38868fe09b658ce06319ced9888efe",
+    "exact": "8fce43d4b85e79fd2d60a9bd9f0b5e8b0f4d0eec423505bd6c01d5cbff6268a3"
+  },
+  "repeats": {
+    "personal": {
+      "ranking_sha256": "8c87d2214ef31fb2fa0dba9dd50250181f3fee1bf362525d9188c18194e1dfb1",
+      "byte_identical": true,
+      "adapter_sha256": {
+        "vector": "8054eb015820eb3ace8b53f6ed0c6fb9419ca1a643f2c8599103e78bcb8594a0",
+        "fts": "6ba8344d169f7b37838cfe0fd87f1dc6a9b2ce0cb653d2c313179fe24b0f1bb6",
+        "hybrid": "298537cd5286fff9ba2df51954d6797a8d068a30176dff039aeca6013666f65f"
+      }
+    },
+    "exact": {
+      "ranking_sha256": "5a01f9371221c38a2966453b2c072d7a1aafb4e0adf92d71e87db162d1e3de92",
+      "byte_identical": true,
+      "adapter_sha256": {
+        "vector": "800bc3dd3ca4b6d66b1d75b60507517625d9a17acfa4b72d481d5320345b1084",
+        "fts": "938fb8b1fb33785c6f57e8a57ca178f902a6104758dbe397a71eea98f4d2c838",
+        "hybrid": "6aad79d820ef1bdc05b98022bfdba8da56134fcf588cb4cc803914617d28e14e"
+      }
+    }
+  }
+}
