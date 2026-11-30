@@ -160,6 +160,12 @@ impl LexicalSearch for Recorder {
     }
 }
 
+impl SemanticSearch for Recorder {
+    fn search(&self, query: SemanticQuery) -> SearchFuture<'_> {
+        LexicalSearch::search(self, query.into())
+    }
+}
+
 fn server(recorder: Arc<Recorder>, with_graph: bool) -> KnowledgeServer {
     let server = KnowledgeServer::with_lexical_search(recorder)
         .and_authoritative_scope(Arc::new(Inventory), scope())
@@ -172,6 +178,10 @@ fn server(recorder: Arc<Recorder>, with_graph: bool) -> KnowledgeServer {
 }
 
 async fn search(handler: KnowledgeServer, filters: Value) -> Value {
+    search_in(handler, "lexical", filters).await
+}
+
+async fn search_in(handler: KnowledgeServer, mode: &str, filters: Value) -> Value {
     let (client, server) = tokio::io::duplex(65536);
     let task = tokio::spawn(async move {
         handler
@@ -184,7 +194,7 @@ async fn search(handler: KnowledgeServer, filters: Value) -> Value {
     });
     let (read, mut write) = tokio::io::split(client);
     let mut reader = BufReader::new(read);
-    let mut arguments = json!({"query":"linked","limit":5,"mode":"lexical"});
+    let mut arguments = json!({"query":"linked","limit":5,"mode":mode});
     if !filters.is_null() {
         arguments["filters"] = filters;
     }
@@ -382,4 +392,21 @@ async fn requested_roots_outside_server_roots_reject_the_anchor_explicitly() {
 
     assert!(tool_error(&response).starts_with("source_not_accessible"));
     assert!(recorder.calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn semantic_mode_receives_the_same_narrowed_page_filter() {
+    let recorder = Arc::new(Recorder::default());
+    let handler = KnowledgeServer::with_search(recorder.clone())
+        .and_authoritative_scope(Arc::new(Inventory), scope())
+        .unwrap()
+        .and_related_graph(Arc::new(Graph))
+        .unwrap();
+    let response = search_in(handler, "semantic", json!({"linked_from": ANCHOR})).await;
+
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    assert_eq!(
+        recorder.calls.lock().unwrap()[0].page_ids,
+        Some(vec![LINKED_OUT.to_owned(), LINKED_IN.to_owned()])
+    );
 }
