@@ -611,3 +611,54 @@ async fn process_writer_child() {
         fs::write(root.join("two-finished"), "").unwrap();
     }
 }
+
+/// #847: a resync commits pages with vectors before `ensure_vector_index`
+/// runs. A process restarted in that window must reopen the cache and pass
+/// startup index repair, not fail as unavailable or incompatible.
+#[tokio::test]
+async fn restart_before_the_vector_index_is_built_passes_startup_repair() {
+    let f = Fixture::new();
+    f.create().await;
+    let guarded = f.guarded();
+    let provider = CountingProvider::new(f.embedding.clone());
+    let page = guarded
+        .prepare_page(
+            &provider,
+            operation("resync", "h1", false),
+            &[chunk("one", "saffron linguine", "First")],
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        guarded
+            .commit_page(page, f.lease.clone(), clock(), || async { Ok(()) })
+            .await,
+        Ok(CommitOutcome::Applied)
+    );
+    f.coordinator.state().release_lease(&f.lease, 10).unwrap();
+    drop(guarded);
+
+    // A new process: reopen authority from disk and take a fresh lease.
+    let scope = ReconciliationScope::new(vec!["root".into()], vec![], "policy", "v1").unwrap();
+    let binding = CommitBinding::new("chunks", "workspace", &scope, "v1", 1).unwrap();
+    let reopened = IndexCommitCoordinator::open_existing(&f.index, &f.state, binding).unwrap();
+    assert!(!reopened.has_unfinished_commits().unwrap());
+    let lease = reopened.state().acquire_lease(10, 100).unwrap();
+    let restarted =
+        GuardedChunkTable::bind(&f.index, "chunks", f.embedding.clone(), reopened.clone()).unwrap();
+
+    assert_eq!(
+        restarted
+            .ensure_startup_indexes(lease.clone(), clock())
+            .await,
+        Ok(())
+    );
+    // The missing ANN index can still be built after the restart.
+    assert_eq!(
+        restarted
+            .ensure_vector_index(VectorIndexConfig::default(), lease, clock())
+            .await,
+        Ok(())
+    );
+    assert_eq!(f.readable().await.count_rows().await.unwrap(), 1);
+}
