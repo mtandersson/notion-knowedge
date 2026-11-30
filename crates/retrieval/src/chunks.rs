@@ -55,6 +55,19 @@ pub use semantic_jobs::SemanticBacklog;
 /// "2" added the derived `property_text` column (#844); an older table is a
 /// known schema incompatibility, so startup resets and resyncs it.
 pub const CHUNK_TABLE_SCHEMA_VERSION: &str = "2";
+
+/// Whether `version` names a known layout older than
+/// [`CHUNK_TABLE_SCHEMA_VERSION`]. Every version from "1" up to the current
+/// one is a layout an earlier release wrote, so bumping the current version
+/// makes the previous one outdated with no second list to update.
+fn is_outdated_schema_version(version: &str) -> bool {
+    let current: u32 = CHUNK_TABLE_SCHEMA_VERSION
+        .parse()
+        .expect("the chunk table schema version is a positive integer");
+    version
+        .parse::<u32>()
+        .is_ok_and(|v| (1..current).contains(&v))
+}
 const CANONICAL_CHUNK_SCHEMA_VERSION: &str = "1";
 const TABLE_SCHEMA_KEY: &str = "notion_knowledge.chunk_table.schema_version";
 const CANONICAL_SCHEMA_KEY: &str = "notion_knowledge.chunk_table.canonical_schema_version";
@@ -1924,14 +1937,25 @@ fn text_fields() -> Vec<Field> {
     ]
 }
 
+/// Check a chunk table against the current production contract.
+///
+/// A table written under an older schema version is reported as
+/// [`ChunkTableError::OutdatedSchema`] before its columns or embedding
+/// identity are compared, so it does not prove the table belongs to the
+/// caller's binding. Startup acts on it only after the commit coordinator
+/// has matched the binding, which is the only caller that resets on it;
+/// any other caller must treat it as incompatible and fail closed.
 async fn validate_table_schema(
     table: &Table,
     expected_embedding: &EmbeddingMetadata,
 ) -> Result<(), ChunkTableError> {
     let actual = table.schema().await?;
     let expected = chunk_schema(expected_embedding)?;
-    // Version "1" predates `property_text` (#844): a known older layout.
-    if actual.metadata().get(TABLE_SCHEMA_KEY).map(String::as_str) == Some("1") {
+    if actual
+        .metadata()
+        .get(TABLE_SCHEMA_KEY)
+        .is_some_and(|version| is_outdated_schema_version(version))
+    {
         return Err(ChunkTableError::OutdatedSchema);
     }
     if actual.fields().len() != expected.fields().len() {
@@ -2149,6 +2173,54 @@ fn text_columns<'a>(
             links.iter().map(String::as_str).collect::<Vec<_>>(),
         )),
     ])
+}
+
+/// Rewrite an existing chunk or text-projection table as a release before
+/// #844 wrote it: no `property_text` column and schema version "1". Rows are
+/// kept; indexes are not.
+#[cfg(all(unix, any(test, feature = "test-fixtures")))]
+pub async fn rewrite_table_as_schema_version_1(
+    database_path: &Path,
+    table_name: &str,
+) -> Result<(), ChunkTableError> {
+    let database = lancedb::connect(&local_database_uri(database_path)?)
+        .execute()
+        .await?;
+    let table = database.open_table(table_name).execute().await?;
+    let current = table.schema().await?;
+    let batches: Vec<RecordBatch> = table.query().execute().await?.try_collect().await?;
+    drop(table);
+    let keep: Vec<usize> = (0..current.fields().len())
+        .filter(|&i| current.field(i).name() != "property_text")
+        .collect();
+    let mut metadata = current.metadata().clone();
+    for value in metadata
+        .iter_mut()
+        .filter(|(key, _)| key.ends_with(".schema_version") && *key != CANONICAL_SCHEMA_KEY)
+        .map(|(_, value)| value)
+    {
+        *value = "1".into();
+    }
+    let schema: SchemaRef = Arc::new(current.project(&keep)?.with_metadata(metadata));
+    let batches = batches
+        .iter()
+        .map(|batch| {
+            RecordBatch::try_new(
+                schema.clone(),
+                keep.iter().map(|&i| batch.column(i).clone()).collect(),
+            )
+        })
+        .collect::<Vec<_>>();
+    database.drop_table(table_name, &[]).await?;
+    database
+        .create_table(
+            table_name,
+            Box::new(RecordBatchIterator::new(batches, schema))
+                as Box<dyn arrow_array::RecordBatchReader + Send>,
+        )
+        .execute()
+        .await?;
+    Ok(())
 }
 
 #[cfg(test)]
