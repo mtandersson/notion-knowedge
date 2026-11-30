@@ -332,6 +332,9 @@ impl LexicalCandidate {
 pub struct BoundedLexicalResult {
     pub candidates: Vec<LexicalCandidate>,
     pub planning: Counters,
+    /// Matched units whose generated phrases all returned zero FTS hits.
+    /// Text-free evaluation diagnostics; never affects ranking.
+    pub zero_hit_units: u8,
 }
 fn has_raw(candidate: &LexicalCandidate) -> bool {
     candidate
@@ -510,6 +513,7 @@ impl LanceChunkTable {
         let start = Instant::now();
         let plan = dictionary.plan(&query.query, exact_identifier);
         reservation.account_cpu(start)?;
+        let mut phrase_hit = vec![false; plan.phrases().len()];
         for phrase in plan.phrases() {
             for (field, band) in [("title", 2.0), ("text", 1.0)] {
                 // Native typed PhraseQuery prevents operator interpretation;
@@ -532,6 +536,9 @@ impl LanceChunkTable {
                     )
                     .await?;
                 let start = Instant::now();
+                if !hits.is_empty() {
+                    phrase_hit[usize::from(phrase.planner_ordinal())] = true;
+                }
                 for hit in hits {
                     merge_hit(
                         &mut best,
@@ -555,6 +562,7 @@ impl LanceChunkTable {
         Ok(BoundedLexicalResult {
             candidates,
             planning: plan.counters,
+            zero_hit_units: plan.zero_hit_units(&phrase_hit),
         })
     }
     async fn bounded_metadata_predicate(

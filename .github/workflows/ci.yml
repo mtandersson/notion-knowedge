@@ -78,6 +78,9 @@ jobs:
       - name: Test exact identifier retrieval quality gate
         run: python3 scripts/test-exact-identifier-gate.py
 
+      - name: Test offline lexical omission classification
+        run: python3 scripts/test-lexical-omissions.py
+
       - name: Validate explicit production resource policies
         run: python3 scripts/test-production-resources.py
 
