@@ -10,9 +10,9 @@ use lancedb::{
 const TEXT_SCHEMA_KEY: &str = "notion_knowledge.text_chunks.schema_version";
 const TEXT_BINDING_KEY: &str = "notion_knowledge.text_chunks.binding";
 
-/// "2" added `property_text` (#844). "1" is a known older layout.
-const TEXT_SCHEMA_VERSION: &str = "2";
-const OUTDATED_TEXT_SCHEMA_VERSIONS: [&str; 1] = ["1"];
+/// The text projection shares the chunk table's columns, so it shares its
+/// schema version: "2" added `property_text` (#844).
+const TEXT_SCHEMA_VERSION: &str = CHUNK_TABLE_SCHEMA_VERSION;
 
 fn schema(binding: &CommitBinding) -> SchemaRef {
     let identity = format!("{}:{}", binding.generation(), binding.epoch());
@@ -57,7 +57,7 @@ async fn open(
             && actual
                 .metadata()
                 .get(TEXT_SCHEMA_KEY)
-                .is_some_and(|version| OUTDATED_TEXT_SCHEMA_VERSIONS.contains(&version.as_str()))
+                .is_some_and(|version| is_outdated_schema_version(version))
         {
             return Err(ChunkTableError::OutdatedSchema);
         }

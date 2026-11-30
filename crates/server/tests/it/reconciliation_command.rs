@@ -535,6 +535,91 @@ async fn lexical_cache_failed_resync_remains_unavailable_and_retries_current_sco
     assert!(!scoped.coordinator.state().cache_rebuild_pending().unwrap());
     assert!(scoped.chunks().search_snapshot().await.is_ok());
 }
+/// A cache an earlier release wrote, before the chunk layout gained
+/// `property_text`, is reset and resynced by read startup, with lexical
+/// expansion off and on, instead of leaving retrieval unavailable.
+#[tokio::test]
+async fn read_startup_resets_and_resyncs_a_cache_written_under_an_older_chunk_schema() {
+    use notion_knowledge_core::search::{LexicalQuery, LexicalSearch};
+    use notion_knowledge_retrieval::{
+        chunks::{lexical_binding::LexicalCachePlan, rewrite_table_as_schema_version_1},
+        lexical_dictionary::test_fixtures::dictionary,
+    };
+    let plan = LexicalCachePlan::verified(Arc::new(dictionary(&[("saffron", "saffran")]))).unwrap();
+    for lexical in [None, Some(plan)] {
+        let http = start_notion().await;
+        let f = Fixture::new(&http).await;
+        let startup = || async {
+            match lexical.clone() {
+                None => {
+                    IndexRuntime::recover_for_reads(
+                        &f.settings,
+                        &f.state,
+                        authority(),
+                        http.client(),
+                        f.provider.clone(),
+                    )
+                    .await
+                }
+                Some(plan) => {
+                    IndexRuntime::recover_lexical_cache(
+                        &f.settings,
+                        &f.state,
+                        authority(),
+                        http.client(),
+                        f.provider.clone(),
+                        plan,
+                        OpenMode::ReadOnly,
+                    )
+                    .await
+                }
+            }
+        };
+        let healthy = startup().await.unwrap();
+        assert!(healthy.chunks().text_projection_installed().unwrap());
+        let pages = indexed_pages(&healthy.coordinator);
+        assert!(pages.contains(PAGE));
+        drop(healthy);
+        for table in ["chunks", "chunks_text"] {
+            rewrite_table_as_schema_version_1(&f.settings.index, table)
+                .await
+                .unwrap();
+        }
+        let before = http.requests().len();
+
+        let runtime = startup()
+            .await
+            .unwrap_or_else(|error| panic!("lexical {}: {error}", lexical.is_some()));
+
+        assert!(
+            !new_requests(&http, before).is_empty(),
+            "the reset cache is resynced from Notion"
+        );
+        assert!(!runtime.coordinator.state().cache_rebuild_pending().unwrap());
+        assert_eq!(indexed_pages(&runtime.coordinator), pages);
+        assert_eq!(runtime.lexical_plan().is_some(), lexical.is_some());
+        drain_semantic(&runtime).await;
+        let hits = runtime
+            .chunks()
+            .search_snapshot()
+            .await
+            .unwrap()
+            .search(LexicalQuery {
+                query: "ravioli".into(),
+                limit: 3,
+                page_ids: Some(vec![PAGE.into()]),
+                root_page_ids: Some(vec![ROOT.into()]),
+                metadata: Default::default(),
+            })
+            .await
+            .unwrap();
+        assert!(hits.iter().any(|hit| hit.source.page_id == PAGE));
+        drop(runtime);
+        let restarted = startup().await.unwrap();
+        assert_eq!(indexed_pages(&restarted.coordinator), pages);
+    }
+}
+
 fn counts(out: &Output, changed: u64, deleted: u64, unchanged: u64) {
     assert_eq!(out.exit, 0, "{:?}", out.json);
     assert_eq!(out.json["changed"], changed);
