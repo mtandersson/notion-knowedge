@@ -27,7 +27,7 @@ use notion_knowledge_retrieval::{
         RelationProjection,
     },
     graph::CommittedGraph,
-    lexical_runtime::LexicalSearchRuntime,
+    lexical_runtime::{LexicalSearchRuntime, PlanningDiagnostics, PlanningRecorder},
     planner::production_scope,
 };
 use serde::{Deserialize, Serialize};
@@ -467,19 +467,23 @@ pub async fn run_with_lexical(
     if snapshot.count_rows().await? != expected {
         return Err("incomplete persisted corpus".into());
     }
+    let recorder: PlanningRecorder = Default::default();
     let (semantic, lexical_search, hybrid): (
         Arc<dyn SemanticSearch>,
         Arc<dyn LexicalSearch>,
         Arc<dyn HybridSearch>,
     ) = if let Some(plan) = &lexical {
         table.probe_lexical_cache().await?;
-        let runtime = Arc::new(LexicalSearchRuntime::new(
-            table.clone(),
-            provider.clone(),
-            plan.clone(),
-            CandidateBudget::new(1)?,
-            std::time::Duration::from_secs(60),
-        )?);
+        let runtime = Arc::new(
+            LexicalSearchRuntime::new(
+                table.clone(),
+                provider.clone(),
+                plan.clone(),
+                CandidateBudget::new(1)?,
+                std::time::Duration::from_secs(60),
+            )?
+            .with_planning_recorder(recorder.clone()),
+        );
         (runtime.clone(), runtime.clone(), runtime)
     } else {
         let canonical = Arc::new(table.canonical_search_snapshot().await?);
@@ -566,6 +570,10 @@ pub async fn run_with_lexical(
     let mut results = vec![];
     let mut timings = vec![];
     for q in &r.queries {
+        recorder
+            .lock()
+            .map_err(|_| "planning recorder poisoned")?
+            .clear();
         let timer = Instant::now();
         let query = SemanticQuery {
             query: q.text.clone(),
@@ -647,7 +655,13 @@ pub async fn run_with_lexical(
             }
             scores.push(evidence);
         }
-        results.push(json!({"query_id":q.id,"ranked_source_ids":ranked,"baseline_scores":scores}));
+        let mut result =
+            json!({"query_id":q.id,"ranked_source_ids":ranked,"baseline_scores":scores});
+        if lexical.is_some() {
+            result["lexical_planning"] =
+                planning_json(&recorder.lock().map_err(|_| "planning recorder poisoned")?)?;
+        }
+        results.push(result);
         timings.push(json!({"query_id":q.id,"language":q.language,"category":q.category,"search_and_authorization_ms":timer.elapsed().as_secs_f64()*1000.}));
     }
     if table.inventory_version().await? != version
@@ -701,6 +715,33 @@ pub async fn run_with_lexical(
     Ok(output)
 }
 
+/// Text-free per-query planning counts. `None` when the mode made no
+/// expanded lexical call (vector mode). Each reason counts query positions or
+/// matched units that yielded no phrase hit; no query or phrase text appears.
+fn planning_json(calls: &[PlanningDiagnostics]) -> Result<Value, &'static str> {
+    let [d] = calls else {
+        return if calls.is_empty() {
+            Ok(Value::Null)
+        } else {
+            Err("multiple lexical calls per query")
+        };
+    };
+    let c = d.counters;
+    Ok(json!({
+        "examined_positions": c.examined_positions,
+        "matched_units": c.matched_units,
+        "position_limit": c.position_limit,
+        "unit_limit": c.unit_limit,
+        "phrase_limit": c.phrase_limit,
+        "omissions": {
+            "unmatched_surface_positions": c.unmatched_positions,
+            "ambiguous_units": c.ambiguous_units,
+            "budget_skipped_positions": c.budget_skipped_positions,
+            "zero_fts_hit_units": d.zero_hit_units,
+        },
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -734,8 +775,11 @@ mod tests {
             EmbeddingMetadata::new("fixture".into(), "boundary-only".into(), "1".into(), 3)
                 .unwrap(),
         ));
-        let plan =
-            LexicalCachePlan::verified(Arc::new(dictionary(&[("saffron", "saffran")]))).unwrap();
+        let plan = LexicalCachePlan::verified(Arc::new(dictionary(&[
+            ("saffron", "saffran"),
+            ("pepper", "peppar"),
+        ])))
+        .unwrap();
         let request = |mode: &str| {
             parse(&json!({
             "schema_version":1, "dataset_id":"independent-bilingual-boundary", "as_of":"2026-03-02",
@@ -747,7 +791,8 @@ mod tests {
                 {"id":"swedish", "text":"saffran", "language":"sv", "category":"semantic"},
                 {"id":"phrase", "text":"\"Saffran ravioli\"", "language":"sv", "category":"exact"},
                 {"id":"identifier", "text":page_id("source"), "language":"en", "category":"exact"},
-                {"id":"unsupported", "text":"zzxxyy", "language":"en", "category":"semantic"}
+                {"id":"unsupported", "text":"zzxxyy", "language":"en", "category":"semantic"},
+                {"id":"omissions", "text":"saffron pepper zzxxyy", "language":"en", "category":"semantic"}
             ]
         }).to_string()).unwrap()
         };
@@ -768,7 +813,28 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(first, repeated);
-        assert_eq!(first["results"].as_array().unwrap().len(), 5);
+        assert_eq!(first["results"].as_array().unwrap().len(), 6);
+        let planning = &first["results"][5]["lexical_planning"];
+        assert_eq!(
+            *planning,
+            json!({"examined_positions":3,"matched_units":2,"position_limit":false,
+                "unit_limit":false,"phrase_limit":false,"omissions":{
+                "unmatched_surface_positions":1,"ambiguous_units":0,
+                "budget_skipped_positions":0,
+                "zero_fts_hit_units":1}})
+        );
+        for row in first["results"].as_array().unwrap() {
+            let text = row["lexical_planning"].to_string();
+            assert!(
+                !["saffr", "pepp", "zzxx", "ravioli"]
+                    .iter()
+                    .any(|t| text.contains(t))
+            );
+        }
+        assert_eq!(
+            first["results"][2]["lexical_planning"]["examined_positions"],
+            0
+        );
         assert_eq!(first["results"][4]["ranked_source_ids"], json!([]));
         for row in &first["results"].as_array().unwrap()[..4] {
             assert_eq!(row["ranked_source_ids"], json!(["chunk"]));
@@ -800,6 +866,10 @@ mod tests {
         assert_eq!(first["index_signature"], hybrid["index_signature"]);
         assert_eq!(first["lexical_identity"], hybrid["lexical_identity"]);
         assert_eq!(first["input_sha256"], hybrid["input_sha256"]);
+        assert_eq!(
+            hybrid["results"][5]["lexical_planning"],
+            first["results"][5]["lexical_planning"]
+        );
         assert!(
             hybrid["results"][0]["baseline_scores"]
                 .to_string()

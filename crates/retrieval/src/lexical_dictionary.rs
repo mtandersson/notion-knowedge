@@ -7,7 +7,6 @@ mod import;
 pub use bundle::{AssetInfo, prepare_archive};
 pub use import::ImportError;
 
-use std::collections::BTreeSet;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -15,6 +14,8 @@ const MAX_POSITIONS: usize = 128;
 const MAX_UNITS: usize = 8;
 const MAX_TARGETS: usize = 4;
 const MAX_PHRASES: usize = 8;
+// Omission diagnostics rely on every matched unit getting its first target.
+const _: () = assert!(MAX_UNITS <= MAX_PHRASES);
 
 /// Versioned semantics; identity also binds source, lockfile and Unicode tables.
 pub const PLANNER_VERSION: &str = "literal-en-sv-query-expansion-v1";
@@ -74,6 +75,9 @@ pub struct Counters {
     pub position_limit: bool,
     pub unit_limit: bool,
     pub phrase_limit: bool,
+    /// Word positions never examined because the position or unit budget
+    /// stopped planning (saturating; bounded by the query length validator).
+    pub budget_skipped_positions: u16,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,12 +89,30 @@ pub enum Bypass {
 
 pub struct Plan {
     phrases: Vec<Phrase>,
+    /// Planner ordinals reachable from each matched, unambiguous unit.
+    /// Text-free; used only to attribute zero FTS hits per unit.
+    unit_ordinals: Vec<Vec<u8>>,
     pub counters: Counters,
     pub bypass: Bypass,
 }
 impl Plan {
     pub fn phrases(&self) -> &[Phrase] {
         &self.phrases
+    }
+    /// Count matched, unambiguous units that produced at least one phrase
+    /// where none of their phrases had a hit. `hit` is indexed by ordinal.
+    pub fn zero_hit_units(&self, hit: &[bool]) -> u8 {
+        let count = self
+            .unit_ordinals
+            .iter()
+            .filter(|ordinals| {
+                !ordinals.is_empty()
+                    && ordinals
+                        .iter()
+                        .all(|o| !hit.get(usize::from(*o)).copied().unwrap_or(false))
+            })
+            .count();
+        u8::try_from(count).unwrap_or(u8::MAX)
     }
 }
 
@@ -124,6 +146,7 @@ impl Dictionary {
         if query.chars().take(4097).count() > 4096 {
             return Plan {
                 phrases: Vec::new(),
+                unit_ordinals: Vec::new(),
                 counters: Counters {
                     position_limit: true,
                     ..Counters::default()
@@ -145,6 +168,7 @@ impl Dictionary {
         };
         let mut plan = Plan {
             phrases: Vec::new(),
+            unit_ordinals: Vec::new(),
             counters: Counters::default(),
             bypass,
         };
@@ -152,11 +176,11 @@ impl Dictionary {
             return plan;
         }
         let copy = normalized(query);
-        let all: Vec<_> = copy
-            .unicode_word_indices()
-            .take(MAX_POSITIONS + 1)
-            .collect();
+        let mut indices = copy.unicode_word_indices();
+        let all: Vec<_> = indices.by_ref().take(MAX_POSITIONS + 1).collect();
         plan.counters.position_limit = all.len() > MAX_POSITIONS;
+        // Count without retaining text; the 4096-char guard bounds this scan.
+        let beyond = all.len().saturating_sub(MAX_POSITIONS) + indices.count();
         let words = &all[..all.len().min(MAX_POSITIONS)];
         let mut units: Vec<Vec<&Edge>> = Vec::new();
         let mut position = 0;
@@ -198,24 +222,37 @@ impl Dictionary {
             }
         }
         plan.counters.examined_positions = position as u16;
-        let mut seen = BTreeSet::new();
+        plan.counters.budget_skipped_positions =
+            u16::try_from(words.len().saturating_sub(position) + beyond).unwrap_or(u16::MAX);
+        let mut seen = std::collections::BTreeMap::new();
+        let mut unit_ordinals = vec![Vec::new(); units.len()];
         for target_index in 0..MAX_TARGETS {
-            for unit in &units {
-                if let Some(edge) = unit.get(target_index)
-                    && seen.insert(edge.target.as_ref())
-                {
-                    if plan.phrases.len() == MAX_PHRASES {
-                        plan.counters.phrase_limit = true;
-                        continue;
-                    }
-                    plan.phrases.push(Phrase {
-                        text: edge.target.clone(),
-                        entry: edge.entry,
-                        ordinal: plan.phrases.len() as u8,
-                    });
+            for (unit_index, unit) in units.iter().enumerate() {
+                let Some(edge) = unit.get(target_index) else {
+                    continue;
+                };
+                if let Some(ordinal) = seen.get(edge.target.as_ref()) {
+                    unit_ordinals[unit_index].push(*ordinal);
+                    continue;
                 }
+                if plan.phrases.len() == MAX_PHRASES {
+                    plan.counters.phrase_limit = true;
+                    continue;
+                }
+                let ordinal = plan.phrases.len() as u8;
+                seen.insert(edge.target.as_ref(), ordinal);
+                unit_ordinals[unit_index].push(ordinal);
+                plan.phrases.push(Phrase {
+                    text: edge.target.clone(),
+                    entry: edge.entry,
+                    ordinal,
+                });
             }
         }
+        // Round-robin over at most MAX_UNITS == MAX_PHRASES units always
+        // emits (or shares) each unit's first target, so the phrase budget
+        // only drops secondary targets and never leaves a unit phrase-less.
+        plan.unit_ordinals = unit_ordinals;
         plan
     }
 }
@@ -313,6 +350,38 @@ pub(crate) mod tests {
             texts(&plan),
             texts(&dictionary.plan("bank light dark", false))
         );
+    }
+    #[test]
+    fn omission_counters_attribute_budget_and_zero_hit_units_without_text() {
+        let pairs: Vec<(String, String)> = "abcdefghi"
+            .chars()
+            .map(|c| (c.to_string(), format!("{c}{c}")))
+            .collect();
+        let refs: Vec<_> = pairs
+            .iter()
+            .map(|(a, b)| (a.as_str(), b.as_str()))
+            .collect();
+        let dictionary = dictionary(&refs);
+        let plan = dictionary.plan("a b c d e f g h i x y", false);
+        assert!(plan.counters.unit_limit);
+        assert_eq!(plan.counters.matched_units, 8);
+        assert_eq!(plan.counters.examined_positions, 8);
+        assert_eq!(plan.counters.budget_skipped_positions, 3);
+        let long = dictionary.plan(&"x ".repeat(130), false);
+        assert!(long.counters.position_limit);
+        assert_eq!(long.counters.unmatched_positions, 128);
+        assert_eq!(long.counters.budget_skipped_positions, 2);
+
+        let mut hits = vec![false; plan.phrases().len()];
+        assert_eq!(plan.zero_hit_units(&hits), 8);
+        hits[0] = true;
+        assert_eq!(plan.zero_hit_units(&hits), 7);
+        // A unit whose target duplicates another unit's phrase shares its hits.
+        let shared = super::test_fixtures::dictionary(&[("river", "flod"), ("stream", "flod")]);
+        let plan = shared.plan("river stream", false);
+        assert_eq!(plan.phrases().len(), 1);
+        assert_eq!(plan.zero_hit_units(&[false]), 2);
+        assert_eq!(plan.zero_hit_units(&[true]), 0);
     }
     #[test]
     fn overlong_quoted_and_whitespace_inputs_stop_before_bypass_scanning() {
