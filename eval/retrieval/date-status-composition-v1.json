@@ -2,7 +2,7 @@
   "schema_version": 1,
   "dataset_id": "personal-knowledge-fixtures-v1",
   "category": "date_status",
-  "description": "Caller-side composition (issue #857). Evaluation input only, never read by the server or retrieval runtime. For each date_status query it declares the typed filters.metadata a competent MCP caller would send, translating status, date and as-of wording into predicates on the fixture's indexed 'status' text and 'updated_at' date properties. Status values are the fixture's stored option values. The dataset, query text and judgments are unchanged.",
+  "description": "Caller-side composition (issue #857). Evaluation input only, never read by the server or retrieval runtime. For each date_status query it declares the typed filters.metadata a competent MCP caller would send, translating status, date and as-of wording into predicates on the fixture's indexed 'status' text and 'updated_at' date properties. Status values are the fixture's stored option values. The dataset, query text and judgments are unchanged. The status=active filter excludes the grade-2 review chunks of completed pages, so composed and unfiltered results are not like-for-like for status-active-en/sv.",
   "filters": {
     "status-active-en": {
       "properties": [
