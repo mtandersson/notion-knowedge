@@ -210,7 +210,9 @@ Behaviour:
 - When `page_ids` is also given, the filter is the intersection. An anchor
   that is in scope but has no authorized link neighbors returns
   `{"results":[]}` without running a search.
-- If no graph adapter is installed, or the graph read fails closed, the result
+- The server installs the committed graph on the same MCP handler that
+  serves search (`graph_runtime::attach`, and the integration runtime) when
+  `NK_GRAPH=true`. Graph is off by default. If no graph adapter is installed, or the graph read fails closed, the result
   is `graph_unavailable`. More than 100 authorized neighbors returns
   `linked_from_too_broad`; narrow the search further with `page_ids`.
 
