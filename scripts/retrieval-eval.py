@@ -190,14 +190,17 @@ def score(queries, rankings, mode, top_k, results):
     }
 
 
-def evaluate(data, command, modes, top_k, timeout, composition=None):
+def evaluate(data, command, modes, top_k, timeout, composition=None, query_fields=None):
+    """`query_fields` optionally adds request inputs (never judgments) per query ID."""
+    query_fields = query_fields or {}
     chunks = {chunk["id"] for page in data["pages"] for chunk in page["chunks"]}
     fields = ("id", "text", "language", "category")
     request = {
         "schema_version": 1, "dataset_id": data["dataset_id"],
         "as_of": data["as_of"], "top_k": top_k,
         "pages": data["pages"],
-        "queries": [{name: q[name] for name in fields} for q in data["queries"]],
+        "queries": [{**{name: q[name] for name in fields}, **query_fields.get(q["id"], {})}
+                    for q in data["queries"]],
     }
     results, summaries, rankings_by_mode = [], {}, {}
     for mode in modes:

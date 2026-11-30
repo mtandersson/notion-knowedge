@@ -112,6 +112,53 @@ def availability_split(dataset, report, candidates=None):
             "split": split}
 
 
+def linked_from_anchors(dataset, cases):
+    """Request anchors for cross_link queries, from the reviewed graph cases.
+
+    An anchor is the page a caller would name in `filters.linked_from`; it is
+    a request input, never a relevance judgment.
+    """
+    if cases["dataset_id"] != dataset["dataset_id"]:
+        raise ValueError("graph case dataset mismatch")
+    by_id = {q["id"]: q for q in dataset["queries"]}
+    anchors = {}
+    for case in cases["cases"]:
+        query = by_id.get(case["query_id"])
+        if case["kind"] == "linked" and query and query["category"] == "cross_link":
+            anchors[case["query_id"]] = case["anchor_page_id"]
+    if not anchors:
+        raise ValueError("no cross_link anchors")
+    return anchors
+
+
+def linked_from_cross_link(dataset, baseline, composed, anchors):
+    """Compare the cross_link class with and without linked_from (graph OFF).
+
+    An oracle-anchored upper bound: each anchor was chosen because it links to
+    the judged target, so this measures what narrowing can reach when a caller
+    names the right page, not an improvement in unaided retrieval.
+    """
+    pages = {p["id"]: p for p in dataset["pages"]}
+    def neighbors(anchor):
+        return sorted({*pages[anchor]["links"],
+                       *(p["id"] for p in dataset["pages"] if anchor in p["links"])} - {anchor})
+    def metrics(report, mode):
+        return harness.macro_metrics([
+            row["metrics"] for row in report["results"]
+            if row["mode"] == mode and row["query_id"] in anchors
+        ])
+    return {
+        "category": "cross_link", "graph": "OFF", "kind": "oracle_anchor_upper_bound",
+        "queries": sorted(anchors),
+        "fixture_neighbor_pages": {qid: neighbors(anchor) for qid, anchor in sorted(anchors.items())},
+        "modes": {mode: {"baseline": metrics(baseline, mode), "linked_from": metrics(composed, mode)}
+                  for mode in composed["modes"]},
+        "interpretation": "Upper bound: anchors come from reviewed graph cases chosen to link to the judged target, "
+                          "so narrowed sets of a few pages score near-perfectly by construction. Not evidence that "
+                          "cross_link retrieval improves; the unchanged original measurement is the reference.",
+    }
+
+
 def preserve_adapter(state, destination):
     destination.mkdir()
     for pattern in ("manifest.json", "snapshot.json", "input-*.json", "adapter-*.json"):
@@ -196,6 +243,22 @@ def measure(binary, assets, bundle_info, output, expansion=True):
             "lexical_expansion": "ON" if expansion else "OFF",
             "interpretation": "Candidate availability diagnostic, not relevance or policy acceptance.",
         })
+        if corpus == "personal":
+            case_path = ROOT / "eval/retrieval/graph-boost-v1.json"
+            provenance["datasets"]["linked_from_anchors"] = digest(case_path)
+            cases = json.loads(case_path.read_text(encoding="utf-8"))
+            anchors = linked_from_anchors(dataset, cases)
+            focused = {**dataset, "queries": [q for q in dataset["queries"] if q["id"] in anchors]}
+            composed = harness.evaluate(focused, command, ["vector", "fts", "hybrid"], 10, 3600,
+                                        {qid: {"linked_from": anchor} for qid, anchor in anchors.items()})
+            write(output / "personal-linked-from-ranking.json", composed)
+            cross_link = linked_from_cross_link(dataset, reports[0], composed, anchors)
+            write(output / "personal-linked-from-cross-link.json", cross_link)
+            provenance["linked_from"] = {
+                "kind": cross_link["kind"],
+                "anchors_sha256": provenance["datasets"]["linked_from_anchors"],
+                "neighbor_set_sizes": {qid: len(pages) for qid, pages in cross_link["fixture_neighbor_pages"].items()},
+            }
     write(output / "quality-policies.json", verdicts)
     write(output / "provenance.json", provenance)
     write(output / "run-state.json", {"complete": True, "quality_passed": all(

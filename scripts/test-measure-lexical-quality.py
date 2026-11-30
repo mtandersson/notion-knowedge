@@ -98,6 +98,31 @@ class EvidenceContracts(unittest.TestCase):
         self.assertEqual(split["split"]["fts"]["semantic"]["ordered_low"], 1)
         self.assertEqual(split["inspected_depth"]["fts"], 100)
 
+    def test_linked_from_anchors_come_only_from_linked_cross_link_cases(self):
+        dataset = {"dataset_id": "d", "queries": [
+            {"id": "link", "category": "cross_link"}, {"id": "other", "category": "semantic"}]}
+        cases = {"dataset_id": "d", "cases": [
+            {"query_id": "link", "kind": "linked", "anchor_page_id": "page"},
+            {"query_id": "other", "kind": "negative_control", "anchor_page_id": "page"}]}
+        self.assertEqual(measurement.linked_from_anchors(dataset, cases), {"link": "page"})
+        with self.assertRaises(ValueError):
+            measurement.linked_from_anchors(dataset, {**cases, "dataset_id": "elsewhere"})
+
+    def test_cross_link_report_compares_only_anchored_queries_per_mode(self):
+        dataset, baseline = passing_evidence()
+        dataset["pages"] = [{"id": "page", "links": ["out"]}, {"id": "out", "links": []},
+                            {"id": "in", "links": ["page"]}]
+        composed = copy.deepcopy(baseline)
+        for row in composed["results"]:
+            row["metrics"]["mrr"] = .5
+        report = measurement.linked_from_cross_link(dataset, baseline, composed, {"b": "page"})
+        self.assertEqual(report["graph"], "OFF")
+        self.assertEqual(report["queries"], ["b"])
+        self.assertEqual(report["modes"]["hybrid"]["baseline"]["mrr"], 1.)
+        self.assertEqual(report["modes"]["hybrid"]["linked_from"]["mrr"], .5)
+        self.assertEqual(report["kind"], "oracle_anchor_upper_bound")
+        self.assertEqual(report["fixture_neighbor_pages"], {"b": ["in", "out"]})
+
     def test_expansion_off_refuses_inherited_lexical_settings(self):
         import os
         from unittest import mock
