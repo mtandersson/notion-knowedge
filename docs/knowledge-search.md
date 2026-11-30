@@ -146,6 +146,45 @@ Comparisons normalize actual instants, not string ordering. Notion date-only
 property starts represent midnight UTC. Creation dates and other inferred
 fields are unsupported; filter an existing date property instead.
 
+### Caller composition of status, date and as-of constraints
+
+Retrieval does not parse natural-language intent. Words such as "active",
+"completed", "after March" or "as of 2026-03-02" in `query` are only ranking
+text; they never become predicates. The MCP caller (for example an agent such
+as ChatGPT or Claude) owns that translation and sends it as typed
+`filters.metadata` predicates, keeping the remaining topic in `query`:
+
+| Caller intent | Filter |
+| --- | --- |
+| status or single select ("active projects") | `{"operator":"equals","property_id":"<status id>","value":{"type":"text","value":"<option name>"}}`; select and status options are indexed as their option name |
+| multi-select or tags | `{"operator":"contains","property_id":"<tags id>","value":"<option name>"}` |
+| an event on a day ("completed on 12 Feb 2026") | the status predicate plus `{"operator":"date","property_id":"<date id>","range":{"from":"2026-02-12T00:00:00Z","until":"2026-02-13T00:00:00Z"}}` |
+| after or before a date ("reviewed after March") | a `date` range with only `from` (`2026-04-01T00:00:00Z`) or only `until` |
+| as of a day ("active as of 2 Mar 2026") | the status predicate plus a `date` range `{"until":"2026-03-03T00:00:00Z"}` on the property that dates the record, so later records are excluded |
+| recently changed pages | `edited` range on Notion `last_edited_time` |
+
+The index holds the current snapshot, so "as of" only excludes records dated
+after the day. It cannot reconstruct a status that has since changed.
+
+Property IDs and option names come from the caller's sources, not from this
+server's vocabulary. `knowledge_query_view` returns each column's stable `id`,
+`name` and `type`, and status/select values as `{id, name}`. The filter matches
+the option `name`. Display names are not resolved as property IDs. A predicate
+on a missing property or of a mismatched type matches nothing. It never falls
+back to unfiltered search, so a caller that is unsure of the schema should read
+the view first, or search unfiltered and then narrow. Filters are evaluated
+before candidate limits (see below), so they never trim an already ranked list.
+
+The retrieval evaluation measures this contract as a separate, opt-in variant.
+`scripts/retrieval-eval.py --composition eval/retrieval/date-status-composition-v1.json`
+first runs the unchanged unfiltered queries. It then reruns the `date_status`
+queries with the filters that file declares, and reports both side by side under
+`composition`. The file is caller-side evaluation input: it maps fixture query
+IDs to the filters a competent caller would send. The server and retrieval
+runtime never read it, and it changes no query text or judgment. Only the
+production adapter (`production-eval`) applies query filters. The exact vector
+baseline rejects them rather than ignoring them.
+
 The MCP composition root can configure `with_root_page_ids`; source expansion
 uses the same scope. Omitted caller roots use all configured roots, mixed lists
 are intersected, and wholly outside lists return no results without invoking

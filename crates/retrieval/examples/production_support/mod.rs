@@ -13,6 +13,7 @@ use notion_knowledge_core::{
     reconciliation::ReconciliationJournal,
     root_scope::{ReadAuthority, ReadScopeGate},
     search::{HybridSearch, LexicalQuery, LexicalSearch, SemanticQuery, SemanticSearch},
+    search_filters::MetadataFilters,
     source::{SourceExpandQuery, SourceExpansion, StableSourceRef},
     sync_state::PageSyncState,
 };
@@ -82,6 +83,19 @@ struct Query {
     text: String,
     language: String,
     category: String,
+    /// Optional caller-side composition (#857): typed metadata filters the
+    /// evaluation declares for this query, passed unchanged to retrieval.
+    #[serde(default)]
+    filters: Option<MetadataFilters>,
+}
+impl Query {
+    fn evidence(&self) -> serde_json::Value {
+        let mut value = json!({"id":self.id,"text":self.text,"language":self.language,"category":self.category});
+        if let Some(filters) = &self.filters {
+            value["filters"] = json!(filters);
+        }
+        value
+    }
 }
 #[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -126,6 +140,13 @@ pub fn parse(raw: &str) -> Result<Request, Error> {
             != r.queries.len()
     {
         return Err("invalid fixed corpus identities".into());
+    }
+    if r.queries
+        .iter()
+        .filter_map(|q| q.filters.as_ref())
+        .any(|f| f.validate().is_err())
+    {
+        return Err("invalid query filters".into());
     }
     if let Some(b) = &r.graph_boost {
         boost_config(b)
@@ -580,7 +601,7 @@ pub async fn run_with_lexical(
             limit: r.top_k,
             page_ids: None,
             root_page_ids: Some(vec![ROOT.into()]),
-            metadata: Default::default(),
+            metadata: q.filters.clone().unwrap_or_default(),
         };
         let hits = match r.mode.as_str() {
             "vector" => semantic.search(query).await,
@@ -691,7 +712,7 @@ pub async fn run_with_lexical(
         )?)?;
         output["input_sha256"] = json!(hash(&serde_json::to_vec(&json!({
             "dataset_id": r.dataset_id, "as_of": r.as_of, "pages": r.pages,
-            "queries": r.queries.iter().map(|q| json!({"id":q.id,"text":q.text,"language":q.language,"category":q.category})).collect::<Vec<_>>()
+            "queries": r.queries.iter().map(Query::evidence).collect::<Vec<_>>()
         }))?));
     }
     if let Some(b) = &r.graph_boost {
@@ -702,7 +723,7 @@ pub async fn run_with_lexical(
         // evidence alongside it so identities and match provenance are not lost.
         let input = json!({"dataset_id":r.dataset_id,"as_of":r.as_of,"mode":r.mode,
             "top_k":r.top_k,"pages":r.pages,
-            "queries":r.queries.iter().map(|q| json!({"id":q.id,"text":q.text,"language":q.language,"category":q.category})).collect::<Vec<_>>()});
+            "queries":r.queries.iter().map(Query::evidence).collect::<Vec<_>>()});
         fs::write(
             directory.join(format!("input-{}.json", r.mode)),
             serde_json::to_vec_pretty(&input)?,
@@ -1093,6 +1114,63 @@ mod tests {
                 .all(|c| ids.contains(&c["id"]))
         );
         fs::remove_dir_all(root).unwrap();
+    }
+    #[tokio::test]
+    async fn declared_query_filters_narrow_production_retrieval_before_ranking() {
+        let dataset: Value = serde_json::from_str(include_str!(
+            "../../../../eval/retrieval/personal-knowledge-v1.json"
+        ))
+        .unwrap();
+        let archived = json!({"properties":[{"operator":"equals","property_id":"status","value":{"type":"text","value":"archived"}}]});
+        let request = parse(&json!({"schema_version":1,"dataset_id":dataset["dataset_id"],"as_of":dataset["as_of"],"mode":"fts","top_k":10,"pages":dataset["pages"],
+            "queries":[{"id":"plain","text":"Project Lighthouse","language":"en","category":"exact_name"},
+                {"id":"composed","text":"Project Lighthouse","language":"en","category":"exact_name","filters":archived}]}).to_string()).unwrap();
+        let root = std::env::temp_dir().join(format!(
+            "nk-production-eval-filters-{}-{}",
+            std::process::id(),
+            now()
+        ));
+        let provider: Arc<dyn EmbeddingProvider> = Arc::new(BoundaryProvider(
+            EmbeddingMetadata::new("fixture".into(), "boundary-only".into(), "1".into(), 3)
+                .unwrap(),
+        ));
+        let output = run(provider, &root, request).await.unwrap();
+        let status: BTreeMap<String, String> = dataset["pages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|p| {
+                p["chunks"].as_array().unwrap().iter().map(move |c| {
+                    (
+                        c["id"].as_str().unwrap().to_owned(),
+                        p["status"].as_str().unwrap().to_owned(),
+                    )
+                })
+            })
+            .collect();
+        let statuses = |index: usize| -> Vec<String> {
+            output["results"][index]["ranked_source_ids"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|id| status[id.as_str().unwrap()].clone())
+                .collect()
+        };
+        assert!(statuses(0).iter().any(|s| s != "archived"));
+        let composed = statuses(1);
+        assert!(!composed.is_empty());
+        assert!(composed.iter().all(|s| s == "archived"));
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn production_request_rejects_invalid_query_filters() {
+        let mut request = json!({"schema_version":1,"dataset_id":"test","as_of":"2026-03-02","mode":"hybrid","top_k":3,"pages":[{"id":"page","title":"Title","language":"en","status":"active","updated_at":"2026-03-02","links":[],"chunks":[{"id":"chunk","text":"unchanged"}]}],"queries":[{"id":"q","text":"question","language":"en","category":"date_status",
+            "filters":{"properties":[{"operator":"date","property_id":"updated_at","range":{"from":"2026-03-02T00:00:00Z"}}]}}]});
+        assert!(parse(&request.to_string()).is_ok());
+        request["queries"][0]["filters"] = json!({"properties":[{"operator":"date","property_id":"updated_at","range":{"from":"March"}}]});
+        assert!(parse(&request.to_string()).is_err());
+        request["queries"][0]["filters"] = json!({"status":"active"});
+        assert!(parse(&request.to_string()).is_err());
     }
     #[test]
     fn production_request_rejects_judgments_and_unsupported_modes() {

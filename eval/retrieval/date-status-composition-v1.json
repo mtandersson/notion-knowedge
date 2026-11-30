@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "dataset_id": "personal-knowledge-fixtures-v1",
+  "category": "date_status",
+  "description": "Caller-side composition (issue #857). Evaluation input only, never read by the server or retrieval runtime. For each date_status query it declares the typed filters.metadata a competent MCP caller would send, translating status, date and as-of wording into predicates on the fixture's indexed 'status' text and 'updated_at' date properties. Status values are the fixture's stored option values. The dataset, query text and judgments are unchanged. The status=active filter excludes the grade-2 review chunks of completed pages, so composed and unfiltered results are not like-for-like for status-active-en/sv.",
+  "filters": {
+    "status-active-en": {
+      "properties": [
+        {
+          "operator": "equals",
+          "property_id": "status",
+          "value": {
+            "type": "text",
+            "value": "active"
+          }
+        },
+        {
+          "operator": "date",
+          "property_id": "updated_at",
+          "range": {
+            "until": "2026-03-03T00:00:00Z"
+          }
+        }
+      ]
+    },
+    "status-active-sv": {
+      "properties": [
+        {
+          "operator": "equals",
+          "property_id": "status",
+          "value": {
+            "type": "text",
+            "value": "active"
+          }
+        },
+        {
+          "operator": "date",
+          "property_id": "updated_at",
+          "range": {
+            "until": "2026-03-03T00:00:00Z"
+          }
+        }
+      ]
+    },
+    "date-bike-en": {
+      "properties": [
+        {
+          "operator": "equals",
+          "property_id": "status",
+          "value": {
+            "type": "text",
+            "value": "complete"
+          }
+        },
+        {
+          "operator": "date",
+          "property_id": "updated_at",
+          "range": {
+            "from": "2026-02-12T00:00:00Z",
+            "until": "2026-02-13T00:00:00Z"
+          }
+        }
+      ]
+    },
+    "date-bike-sv": {
+      "properties": [
+        {
+          "operator": "equals",
+          "property_id": "status",
+          "value": {
+            "type": "text",
+            "value": "complete"
+          }
+        },
+        {
+          "operator": "date",
+          "property_id": "updated_at",
+          "range": {
+            "from": "2026-02-12T00:00:00Z",
+            "until": "2026-02-13T00:00:00Z"
+          }
+        }
+      ]
+    },
+    "date-review-en": {
+      "properties": [
+        {
+          "operator": "date",
+          "property_id": "updated_at",
+          "range": {
+            "from": "2026-02-18T00:00:00Z",
+            "until": "2026-02-19T00:00:00Z"
+          }
+        }
+      ]
+    },
+    "date-review-sv": {
+      "properties": [
+        {
+          "operator": "date",
+          "property_id": "updated_at",
+          "range": {
+            "from": "2026-02-18T00:00:00Z",
+            "until": "2026-02-19T00:00:00Z"
+          }
+        }
+      ]
+    }
+  }
+}
