@@ -84,6 +84,14 @@ impl GraphEdge {
     }
 }
 
+pub type GraphSnapshotFuture<'a> = std::pin::Pin<
+    Box<
+        dyn std::future::Future<Output = Result<Option<Box<dyn GraphEdgeStore>>, SyncStateError>>
+            + Send
+            + 'a,
+    >,
+>;
+
 /// Local derived graph storage. Callers must establish trusted read/write
 /// scope before using this port; it intentionally exposes no MCP tool.
 ///
@@ -95,6 +103,13 @@ pub trait GraphEdgeStore: Send + Sync {
     /// pending effects across all incoming/outgoing reads and awaited scope checks.
     fn read_snapshot(&self) -> Result<Option<Box<dyn GraphEdgeStore>>, SyncStateError> {
         Ok(None)
+    }
+
+    /// Request-path variant of `read_snapshot` for a navigation that holds no
+    /// other read fence: persistent adapters may briefly wait for an
+    /// in-progress commit instead of failing at once.
+    fn read_snapshot_waiting(&self) -> GraphSnapshotFuture<'_> {
+        Box::pin(async move { self.read_snapshot() })
     }
 
     fn replace_page_edges(
