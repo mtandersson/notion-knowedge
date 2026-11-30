@@ -116,7 +116,8 @@ pub async fn navigate(
     }
 
     let snapshot = graph
-        .read_snapshot()
+        .read_snapshot_waiting()
+        .await
         .map_err(|_| RelatedError::Unavailable)?;
     let graph = snapshot.as_deref().unwrap_or(graph);
     let mut visited = BTreeSet::from([input.page_id.clone()]);

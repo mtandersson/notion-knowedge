@@ -402,6 +402,23 @@ impl GraphEdgeStore for CommittedGraph {
             guard: Some(guard),
         })))
     }
+    fn read_snapshot_waiting(&self) -> notion_knowledge_core::graph::GraphSnapshotFuture<'_> {
+        Box::pin(async move {
+            // A nested view already holds the fence; never wait under it.
+            if self.guard.is_some() {
+                return self.read_snapshot();
+            }
+            let guard = self
+                .coordinator
+                .search_guard_waiting()
+                .await
+                .map_err(|_| SyncStateError::Unavailable)?;
+            Ok(Some(Box::new(Self {
+                coordinator: self.coordinator.clone(),
+                guard: Some(guard),
+            }) as Box<dyn GraphEdgeStore>))
+        })
+    }
     fn replace_page_edges(&self, _: &str, _: &[GraphEdge]) -> Result<(), SyncStateError> {
         Err(SyncStateError::InvalidInput)
     }
@@ -426,6 +443,59 @@ impl GraphEdgeStore for CommittedGraph {
     }
     fn edges_to_bounded(&self, page: &str, limit: usize) -> Result<Vec<GraphEdge>, SyncStateError> {
         self.read(page, true, Some(limit))
+    }
+}
+
+#[cfg(all(test, unix, feature = "local-lancedb"))]
+mod snapshot_wait_tests {
+    use super::*;
+    use crate::commit::{CommitBinding, IndexCommitCoordinator};
+    use notion_knowledge_core::reconciliation::ReconciliationScope;
+    use std::sync::Arc;
+
+    fn coordinator(root: &std::path::Path) -> Arc<IndexCommitCoordinator> {
+        let index = root.join("index");
+        std::fs::create_dir(&index).unwrap();
+        let scope = ReconciliationScope::new(vec!["root".into()], vec![], "policy", "v1").unwrap();
+        let binding = CommitBinding::new("chunks", "workspace", &scope, "generation", 1).unwrap();
+        IndexCommitCoordinator::initialize(&index, root.join("state.sqlite"), binding).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_related_snapshot_waits_for_a_commit_that_releases_the_fence() {
+        let root = tempfile::tempdir().unwrap();
+        let coordinator = coordinator(root.path());
+        let graph = CommittedGraph::new(coordinator.clone());
+        let writer = coordinator.try_acquire().unwrap();
+        assert!(graph.read_snapshot().is_err());
+
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            drop(writer);
+        });
+        assert!(matches!(graph.read_snapshot_waiting().await, Ok(Some(_))));
+        release.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_related_snapshot_does_not_wait_out_a_conflict_only_a_rebuild_clears() {
+        let root = tempfile::tempdir().unwrap();
+        let coordinator = coordinator(root.path());
+        rusqlite::Connection::open(root.path().join("state.sqlite"))
+            .unwrap()
+            .execute(
+                "INSERT OR REPLACE INTO index_versions VALUES('cache-rebuild','pending',0)",
+                [],
+            )
+            .unwrap();
+        let graph = CommittedGraph::new(coordinator);
+
+        let started = std::time::Instant::now();
+        assert!(matches!(
+            graph.read_snapshot_waiting().await,
+            Err(SyncStateError::Unavailable)
+        ));
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
     }
 }
 
