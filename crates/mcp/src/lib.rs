@@ -642,6 +642,12 @@ impl KnowledgeServer {
                         .filter(|id| self.root_page_ids.contains(id))
                         .collect::<Vec<_>>();
                     if roots.is_empty() {
+                        // No root can authorize the anchor: an explicit error, not empty.
+                        if linked_from.is_some() {
+                            return Ok(error(
+                                "source_not_accessible: linked_from page not in approved scope",
+                            ));
+                        }
                         return Ok(rmcp::model::CallToolResult::structured(
                             serde_json::json!({"results":[]}),
                         )

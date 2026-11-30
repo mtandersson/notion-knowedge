@@ -209,11 +209,12 @@ Behaviour:
   candidate limit.
 - When `page_ids` is also given, the filter is the intersection. An anchor
   that is in scope but has no authorized link neighbors returns
-  `{"results":[]}` without running a search.
+  `{"results":[]}` without running a search. This also covers an anchor whose
+  links are not committed yet.
 - The server installs the committed graph on the same MCP handler that
   serves search (`graph_runtime::attach`, and the integration runtime) when
   `NK_GRAPH=true`. Graph is off by default. If no graph adapter is installed, or the graph read fails closed, the result
-  is `graph_unavailable`. More than 100 authorized neighbors returns
-  `linked_from_too_broad`; narrow the search further with `page_ids`.
+  is `graph_unavailable`. More than 100 authorized neighbors, or more than
+  256 stored edges of any kind on the anchor, returns `linked_from_too_broad`; narrow the search further with `page_ids`.
 
 Tests: `crates/mcp/tests/linked_from.rs`.

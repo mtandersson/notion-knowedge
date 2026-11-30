@@ -269,7 +269,7 @@ pub async fn linked_neighbors(
         .edges_to_bounded(anchor, MAX_FANOUT.saturating_sub(outgoing.len()))
         .map_err(|_| LinkedFromError::Unavailable)?;
     if outgoing.len().saturating_add(incoming.len()) > MAX_FANOUT {
-        return Err(LinkedFromError::Unavailable);
+        return Err(LinkedFromError::TooBroad);
     }
     let mut candidates = BTreeSet::new();
     for edge in &outgoing {

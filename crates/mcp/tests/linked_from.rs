@@ -23,6 +23,10 @@ const LINKED_IN: &str = "44444444-4444-4444-4444-444444444444";
 const RELATED_ONLY: &str = "55555555-5555-5555-5555-555555555555";
 const OUT_OF_SCOPE: &str = "66666666-6666-6666-6666-666666666666";
 const UNLINKED: &str = "77777777-7777-7777-7777-777777777777";
+/// Anchor with more stored edges than one traversal may read.
+const WIDE: &str = "88888888-8888-8888-8888-888888888888";
+/// Anchor whose committed graph read fails closed.
+const BROKEN: &str = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const WORKSPACE: &str = "99999999-9999-9999-9999-999999999999";
 
 /// Every page sits directly under `ROOT` except `OUT_OF_SCOPE`, which was
@@ -103,7 +107,7 @@ impl GraphEdgeStore for Graph {
         Err(SyncStateError::Unavailable)
     }
     fn edges_from(&self, page: &str) -> Result<Vec<GraphEdge>, SyncStateError> {
-        Ok(Self::outgoing(page))
+        self.edges_from_bounded(page, usize::MAX - 1)
     }
     fn edges_to(&self, page: &str) -> Result<Vec<GraphEdge>, SyncStateError> {
         Ok(Self::incoming(page))
@@ -113,6 +117,14 @@ impl GraphEdgeStore for Graph {
         page: &str,
         limit: usize,
     ) -> Result<Vec<GraphEdge>, SyncStateError> {
+        if page == BROKEN {
+            return Err(SyncStateError::Unavailable);
+        }
+        if page == WIDE {
+            return Ok((0..=limit)
+                .map(|i| edge(WIDE, LINKED_OUT, "link:page", &format!("block:{i}")))
+                .collect());
+        }
         Ok(Self::outgoing(page).into_iter().take(limit + 1).collect())
     }
     fn edges_to_bounded(&self, page: &str, limit: usize) -> Result<Vec<GraphEdge>, SyncStateError> {
@@ -332,4 +344,42 @@ fn search_schema_declares_linked_from_as_an_optional_canonical_id() {
     let field = &wire["inputSchema"]["properties"]["filters"]["properties"]["linked_from"];
     assert_eq!(field["minLength"], 36);
     assert_eq!(field["maxLength"], 36);
+}
+
+#[tokio::test]
+async fn anchor_with_too_many_edges_is_too_broad_rather_than_truncated() {
+    let recorder = Arc::new(Recorder::default());
+    let response = search(server(recorder.clone(), true), json!({"linked_from": WIDE})).await;
+
+    assert!(tool_error(&response).starts_with("linked_from_too_broad"));
+    assert!(recorder.calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn failed_graph_read_fails_closed_without_searching() {
+    let recorder = Arc::new(Recorder::default());
+    let response = search(
+        server(recorder.clone(), true),
+        json!({"linked_from": BROKEN}),
+    )
+    .await;
+
+    assert!(tool_error(&response).starts_with("graph_unavailable"));
+    assert!(recorder.calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn requested_roots_outside_server_roots_reject_the_anchor_explicitly() {
+    let recorder = Arc::new(Recorder::default());
+    let handler = server(recorder.clone(), true)
+        .with_root_page_ids(vec![ROOT.to_owned()])
+        .unwrap();
+    let response = search(
+        handler,
+        json!({"linked_from": ANCHOR, "root_page_ids": [UNLINKED]}),
+    )
+    .await;
+
+    assert!(tool_error(&response).starts_with("source_not_accessible"));
+    assert!(recorder.calls.lock().unwrap().is_empty());
 }
