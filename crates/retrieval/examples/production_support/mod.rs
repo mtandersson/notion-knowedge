@@ -2,7 +2,7 @@ use notion_knowledge_core::{
     backend::PageId,
     discovery::ExclusionRules,
     embedding::EmbeddingProvider,
-    graph::{GraphEdge, GraphTarget},
+    graph::{GraphEdge, GraphEdgeStore, GraphTarget},
     graph_boost::{GraphBoostConfig, GraphBoostedHybrid},
     hybrid::{HybridFusion, ReciprocalRankFusion},
     indexed::{
@@ -11,7 +11,7 @@ use notion_knowledge_core::{
     inventory::{InventoryEntry, InventoryParent},
     lifecycle::LifecycleScope,
     reconciliation::ReconciliationJournal,
-    root_scope::{ReadAuthority, ReadScopeGate},
+    root_scope::{ReadAuthority, ReadScopeGate, ScopeError},
     search::{HybridSearch, LexicalQuery, LexicalSearch, SemanticQuery, SemanticSearch},
     search_filters::MetadataFilters,
     source::{SourceExpandQuery, SourceExpansion, StableSourceRef},
@@ -87,12 +87,19 @@ struct Query {
     /// evaluation declares for this query, passed unchanged to retrieval.
     #[serde(default)]
     filters: Option<MetadataFilters>,
+    /// Optional fixture page ID: narrow candidates to its authorized one-hop
+    /// committed link neighbors, as knowledge_search `filters.linked_from` does.
+    #[serde(default)]
+    linked_from: Option<String>,
 }
 impl Query {
     fn evidence(&self) -> serde_json::Value {
         let mut value = json!({"id":self.id,"text":self.text,"language":self.language,"category":self.category});
         if let Some(filters) = &self.filters {
             value["filters"] = json!(filters);
+        }
+        if let Some(anchor) = &self.linked_from {
+            value["linked_from"] = json!(anchor);
         }
         value
     }
@@ -147,6 +154,14 @@ pub fn parse(raw: &str) -> Result<Request, Error> {
         .any(|f| f.validate().is_err())
     {
         return Err("invalid query filters".into());
+    }
+    if r.queries.iter().any(|q| {
+        q.linked_from
+            .as_ref()
+            .is_some_and(|anchor| !pages.contains(anchor) || r.graph_boost.is_some())
+    }) {
+        // Unknown anchors are explicit errors; linked_from keeps graph boost OFF.
+        return Err("invalid linked_from anchor".into());
     }
     if let Some(b) = &r.graph_boost {
         boost_config(b)
@@ -596,10 +611,25 @@ pub async fn run_with_lexical(
             .map_err(|_| "planning recorder poisoned")?
             .clear();
         let timer = Instant::now();
+        let page_ids = match &q.linked_from {
+            Some(anchor) => Some(linked_neighbors(
+                &CommittedGraph::new(coordinator.clone()),
+                &read_gate,
+                &page_id(anchor),
+            )?),
+            None => None,
+        };
+        if page_ids.as_ref().is_some_and(Vec::is_empty) {
+            // No authorized neighbor: nothing can match, and an empty filter
+            // must never be mistaken for "no filter".
+            results.push(json!({"query_id":q.id,"ranked_source_ids":[],"baseline_scores":[]}));
+            timings.push(json!({"query_id":q.id,"language":q.language,"category":q.category,"search_and_authorization_ms":timer.elapsed().as_secs_f64()*1000.}));
+            continue;
+        }
         let query = SemanticQuery {
             query: q.text.clone(),
             limit: r.top_k,
-            page_ids: None,
+            page_ids,
             root_page_ids: Some(vec![ROOT.into()]),
             metadata: q.filters.clone().unwrap_or_default(),
         };
@@ -1172,6 +1202,84 @@ mod tests {
         request["queries"][0]["filters"] = json!({"status":"active"});
         assert!(parse(&request.to_string()).is_err());
     }
+    #[tokio::test]
+    async fn linked_from_ranks_only_committed_one_hop_link_neighbors() {
+        let dataset: Value = serde_json::from_str(include_str!(
+            "../../../../eval/retrieval/personal-knowledge-v1.json"
+        ))
+        .unwrap();
+        let pages = dataset["pages"].as_array().unwrap();
+        let anchor = pages
+            .iter()
+            .find(|p| !p["links"].as_array().unwrap().is_empty())
+            .unwrap();
+        let anchor_id = anchor["id"].as_str().unwrap();
+        let neighbors: BTreeSet<&str> = pages
+            .iter()
+            .filter(|p| {
+                anchor["links"].as_array().unwrap().contains(&p["id"])
+                    || p["links"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|l| l == anchor_id)
+            })
+            .map(|p| p["id"].as_str().unwrap())
+            .collect();
+        let chunk_page: BTreeMap<&str, &str> = pages
+            .iter()
+            .flat_map(|p| {
+                p["chunks"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(move |c| (c["id"].as_str().unwrap(), p["id"].as_str().unwrap()))
+            })
+            .collect();
+        let request = parse(&json!({"schema_version":1,"dataset_id":dataset["dataset_id"],"as_of":dataset["as_of"],"mode":"fts","top_k":10,"pages":dataset["pages"],
+            "queries":[{"id":"narrowed","text":"project decision review","language":"en","category":"cross_link","linked_from":anchor_id},
+                       {"id":"plain","text":"project decision review","language":"en","category":"cross_link"}]}).to_string()).unwrap();
+        let root = std::env::temp_dir().join(format!(
+            "nk-production-eval-linked-{}-{}",
+            std::process::id(),
+            now()
+        ));
+        let provider: Arc<dyn EmbeddingProvider> = Arc::new(BoundaryProvider(
+            EmbeddingMetadata::new("fixture".into(), "boundary-only".into(), "1".into(), 3)
+                .unwrap(),
+        ));
+        let output = run(provider, &root, request).await.unwrap();
+        let narrowed = output["results"][0]["ranked_source_ids"]
+            .as_array()
+            .unwrap();
+        let plain = output["results"][1]["ranked_source_ids"]
+            .as_array()
+            .unwrap();
+        assert!(!narrowed.is_empty());
+        assert!(
+            narrowed
+                .iter()
+                .all(|id| neighbors.contains(chunk_page[id.as_str().unwrap()]))
+        );
+        assert!(
+            plain
+                .iter()
+                .any(|id| !neighbors.contains(chunk_page[id.as_str().unwrap()])),
+            "the unnarrowed query reaches beyond the anchor's links"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn linked_from_rejects_unknown_anchors_and_graph_boost_composition() {
+        let mut request = json!({"schema_version":1,"dataset_id":"test","as_of":"2026-03-02","mode":"hybrid","top_k":3,"pages":[{"id":"page","title":"Title","language":"en","status":"active","updated_at":"2026-03-02","links":[],"chunks":[{"id":"chunk","text":"unchanged"}]}],"queries":[{"id":"q","text":"question","language":"en","category":"cross_link","linked_from":"page"}]});
+        assert!(parse(&request.to_string()).is_ok());
+        request["queries"][0]["linked_from"] = json!("missing");
+        assert!(parse(&request.to_string()).is_err());
+        request["queries"][0]["linked_from"] = json!("page");
+        request["graph_boost"] =
+            json!({"enabled":true,"max_hops":1,"weight":0.15,"candidate_limit":3});
+        assert!(parse(&request.to_string()).is_err());
+    }
     #[test]
     fn production_request_rejects_judgments_and_unsupported_modes() {
         let mut request = json!({"schema_version":1,"dataset_id":"test","as_of":"2026-03-02","mode":"hybrid","top_k":3,"pages":[{"id":"page","title":"Title","language":"en","status":"active","updated_at":"2026-03-02","links":[],"chunks":[{"id":"chunk","text":"unchanged"}]}],"queries":[{"id":"q","text":"question","language":"en","category":"semantic"}]});
@@ -1185,4 +1293,61 @@ mod tests {
         request["mode"] = json!("guess");
         assert!(parse(&request.to_string()).is_err());
     }
+}
+
+/// Authorized pages linked one hop (either direction) from `anchor` through
+/// committed `link:` edges; the evaluation counterpart of the MCP
+/// `linked_from` filter. Neighbors become an explicit pre-limit page filter.
+fn linked_neighbors(
+    graph: &CommittedGraph,
+    gate: &ReadScopeGate,
+    anchor: &str,
+) -> Result<Vec<String>, Error> {
+    const MAX_FANOUT: usize = 256;
+    if !gate
+        .authorize(&PageId(anchor.into()))?
+        .belongs_to_any(&[ROOT.into()])
+    {
+        return Err("linked_from anchor outside approved scope".into());
+    }
+    let snapshot = graph.read_snapshot()?;
+    let graph: &dyn GraphEdgeStore = snapshot.as_deref().unwrap_or(graph);
+    let outgoing = graph.edges_from_bounded(anchor, MAX_FANOUT)?;
+    let incoming = graph.edges_to_bounded(anchor, MAX_FANOUT.saturating_sub(outgoing.len()))?;
+    if outgoing.len() + incoming.len() > MAX_FANOUT {
+        return Err("linked_from anchor too broad".into());
+    }
+    // Same consistency, authorization and breadth rules as the MCP filter.
+    let mut candidates = BTreeSet::new();
+    for edge in &outgoing {
+        if edge.source_page_id() != anchor {
+            return Err("inconsistent committed graph".into());
+        }
+        if let (true, GraphTarget::Page { page_id }) =
+            (edge.relation_type().starts_with("link:"), edge.target())
+        {
+            candidates.insert(page_id.clone());
+        }
+    }
+    for edge in &incoming {
+        if !matches!(edge.target(), GraphTarget::Page { page_id } if page_id == anchor) {
+            return Err("inconsistent committed graph".into());
+        }
+        if edge.relation_type().starts_with("link:") {
+            candidates.insert(edge.source_page_id().to_owned());
+        }
+    }
+    candidates.remove(anchor);
+    let mut neighbors = vec![];
+    for id in candidates {
+        match gate.authorize(&PageId(id.clone())) {
+            Ok(permit) if permit.belongs_to_any(&[ROOT.into()]) => neighbors.push(id),
+            Ok(_) | Err(ScopeError::Denied) => {}
+            Err(_) => return Err("linked_from authorization unavailable".into()),
+        }
+        if neighbors.len() > 100 {
+            return Err("linked_from anchor too broad".into());
+        }
+    }
+    Ok(neighbors)
 }

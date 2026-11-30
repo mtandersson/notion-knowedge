@@ -242,6 +242,33 @@ excluded guard enters top 3, and negative-control aggregate metrics remain
 unchanged, but those facts do not erase the established safety regressions.
 Production graph boost remains OFF.
 
+## Composed `linked_from` cross_link report (#866)
+
+`scripts/measure-lexical-quality.py` adds one extra pass for the personal
+corpus after the original measurement. That measurement and its artifacts are
+unchanged. The extra pass reruns the `cross_link` queries in all three modes,
+each with a `linked_from` request field.
+
+- Each anchor is the `anchor_page_id` of the query's `linked` case in
+  `graph-boost-v1.json`. It is the page a caller would name in the MCP
+  `filters.linked_from`. Those cases were chosen because the anchor links to
+  the judged target, so the pass is an **oracle-anchored upper bound**. Each
+  neighbor set has one or two pages, so near-perfect scores are expected by
+  construction. The report records `kind: oracle_anchor_upper_bound` and the
+  neighbor pages per query. It shows what narrowing can reach when a caller
+  names the right page; it is not evidence that unaided cross_link retrieval
+  improves.
+- The production adapter (`production-eval`) authorizes the anchor and reads
+  its committed one-hop `link:` edges in both directions. It authorizes each
+  neighbor and passes the neighbors as the explicit pre-limit page filter, as
+  `knowledge_search` does.
+- Neighbor rules match MCP: Denied neighbors are skipped, more than 100
+  neighbors or an inconsistent edge fail the run. An unknown anchor is rejected. Combining `linked_from` with `graph_boost` is
+  rejected, so the graph boost stays OFF.
+- Output: `personal-linked-from-ranking.json` (full report) and
+  `personal-linked-from-cross-link.json` (per-mode baseline and linked_from
+  macro metrics for the anchored queries).
+
 ## Reproduce
 
 Provision the public pinned Qwen assets externally using the repository's
